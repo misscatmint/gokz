@@ -1134,27 +1134,21 @@ void PlaybackVersion2(int client, int bot, int &buttons, float vel[3], float ang
 		{
 			newButtons |= IN_DUCK;
 		}
-		// Few assumptions here because the replay doesn't track them: Player doesn't use +klook or +strafe.
-		// If the assumptions are wrong we will just end up with wrong sound prediction, no big deal.
 		if (currentTickData.flags & RP_IN_FORWARD)
 		{
 			newButtons |= IN_FORWARD;
-			vel[0] += RP_PLAYER_ACCELSPEED;
 		}
 		if (currentTickData.flags & RP_IN_BACK)
 		{
 			newButtons |= IN_BACK;
-			vel[0] -= RP_PLAYER_ACCELSPEED;
 		}
 		if (currentTickData.flags & RP_IN_MOVELEFT)
 		{
 			newButtons |= IN_MOVELEFT;
-			vel[1] -= RP_PLAYER_ACCELSPEED;
 		}
 		if (currentTickData.flags & RP_IN_MOVERIGHT)
 		{
 			newButtons |= IN_MOVERIGHT;
-			vel[1] += RP_PLAYER_ACCELSPEED;
 		}
 		if (currentTickData.flags & RP_IN_LEFT)
 		{
@@ -1176,6 +1170,7 @@ void PlaybackVersion2(int client, int bot, int &buttons, float vel[3], float ang
 		botButtons[bot] = buttons;
 		// The angles might be wrong if the player teleports, but this should only affect sound prediction.
 		angles = currentTickData.angles;
+		vel = currentTickData.vel;
 
 		// Set the bot's MoveType
 		MoveType replayMoveType = view_as<MoveType>(prevTickData.flags & RP_MOVETYPE_MASK);
