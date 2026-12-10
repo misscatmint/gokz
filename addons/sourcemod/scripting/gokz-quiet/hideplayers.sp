@@ -4,8 +4,18 @@
 
 static int runningClient;
 
+#define AUTOHIDE_INTERVAL 0.1
+#define AUTOHIDE_MIN_STATE_TIME 0.5
+
+ConVar gCV_gokz_autohide_distance;
+bool gB_AutoHidden[MAXPLAYERS + 1][MAXPLAYERS + 1]; // [viewer][source]
+float gF_AutoHideChangeTime[MAXPLAYERS + 1][MAXPLAYERS + 1];
+
 void OnPluginStart_HidePlayers()
 {
+	CreateConVars_HidePlayers();
+	CreateTimer(AUTOHIDE_INTERVAL, Timer_AutoHide, _, TIMER_REPEAT);
+
 	AddNormalSoundHook(Hook_NormalSound);
 	AddTempEntHook("Shotgun Shot", Hook_ShotgunShot);
 	AddTempEntHook("EffectDispatch", Hook_EffectDispatch);
@@ -55,14 +65,89 @@ Action CommandToggleShowPlayers(int client, int args)
 	return Plugin_Handled;
 }
 
+Action CommandToggleNearbyHidden(int client, int args)
+{
+	if (GOKZ_GetOption(client, gC_QTOptionNames[QTOption_ShowPlayers]) == ShowPlayers_NearbyHidden)
+	{
+		GOKZ_SetOption(client, gC_QTOptionNames[QTOption_ShowPlayers], ShowPlayers_Enabled);
+	}
+	else
+	{
+		GOKZ_SetOption(client, gC_QTOptionNames[QTOption_ShowPlayers], ShowPlayers_NearbyHidden);
+	}
+	return Plugin_Handled;
+}
+
 // =====[ PRIVATE ]=====
+
+static void CreateConVars_HidePlayers()
+{
+	AutoExecConfig_SetFile("gokz-quiet", "sourcemod/gokz");
+	AutoExecConfig_SetCreateFile(true);
+
+	gCV_gokz_autohide_distance = AutoExecConfig_CreateConVar("gokz_autohide_distance", "128", "Distance in units within which auto-hide hides other players.", _, true, 0.0);
+
+	AutoExecConfig_ExecuteFile();
+	AutoExecConfig_CleanFile();
+}
+
+static Action Timer_AutoHide(Handle timer)
+{
+	float now = GetEngineTime();
+	float hideDistance = gCV_gokz_autohide_distance.FloatValue;
+	for (int viewer = 1; viewer <= MaxClients; viewer++)
+	{
+		if (!IsClientInGame(viewer) || IsFakeClient(viewer))
+		{
+			continue;
+		}
+
+		bool active = GOKZ_GetOption(viewer, gC_QTOptionNames[QTOption_ShowPlayers]) == ShowPlayers_NearbyHidden;
+		int target = GetObserverTarget(viewer);
+		float viewerOrigin[3];
+		GetClientAbsOrigin(target != -1 ? target : viewer, viewerOrigin);
+		for (int source = 1; source <= MaxClients; source++)
+		{
+			if (!active || source == viewer || source == target || !IsClientInGame(source) || !IsPlayerAlive(source))
+			{
+				gB_AutoHidden[viewer][source] = false;
+				continue;
+			}
+			if (now - gF_AutoHideChangeTime[viewer][source] < AUTOHIDE_MIN_STATE_TIME)
+			{
+				continue;
+			}
+
+			float sourceOrigin[3];
+			GetClientAbsOrigin(source, sourceOrigin);
+			bool hidden = GetVectorDistance(viewerOrigin, sourceOrigin) < hideDistance;
+			if (hidden != gB_AutoHidden[viewer][source])
+			{
+				gB_AutoHidden[viewer][source] = hidden;
+				gF_AutoHideChangeTime[viewer][source] = now;
+			}
+		}
+	}
+	return Plugin_Continue;
+}
+
+// Whether the source's actions (an entity index, not necessarily a player) are hidden from the viewer.
+static bool IsHiddenFrom(int source, int viewer)
+{
+	if (source == viewer)
+	{
+		return false;
+	}
+	int showPlayers = GOKZ_GetOption(viewer, gC_QTOptionNames[QTOption_ShowPlayers]);
+	bool hidden = showPlayers == ShowPlayers_Disabled
+		|| (showPlayers == ShowPlayers_NearbyHidden && source > 0 && source <= MaxClients && gB_AutoHidden[viewer][source]);
+	return hidden && source != GetObserverTarget(viewer);
+}
 
 // Hide most of the other players' actions. This function is expensive.
 static Action OnSetTransmitClient(int entity, int client)
 {
-	if (GOKZ_GetOption(client, gC_QTOptionNames[QTOption_ShowPlayers]) == ShowPlayers_Disabled
-		 && entity != client
-		 && entity != GetObserverTarget(client))
+	if (IsHiddenFrom(entity, client))
 	{
 		return Plugin_Handled;
 	}
@@ -77,9 +162,7 @@ static Action Hook_WeaponSound(UserMsg msg_id, Protobuf msg, const int[] players
 	for (int i = 0; i < playersNum; i++)
 	{
 		int client = players[i];
-		if (GOKZ_GetOption(client, gC_QTOptionNames[QTOption_ShowPlayers]) == ShowPlayers_Enabled
-			|| entidx == client
-			|| entidx == GetObserverTarget(client))
+		if (!IsHiddenFrom(entidx, client))
 		{
 			newClients[newTotal] = client;
 			newTotal++;
@@ -194,9 +277,7 @@ static Action Hook_NormalSound(int clients[MAXPLAYERS], int& numClients, char sa
 	for (int i = 0; i < numClients; i++)
 	{
 		int client = clients[i];
-		if (GOKZ_GetOption(client, gC_QTOptionNames[QTOption_ShowPlayers]) == ShowPlayers_Enabled
-			|| ent == client
-			|| ent == GetObserverTarget(client))
+		if (!IsHiddenFrom(ent, client))
 		{
 			clients[numNewClients] = client;
 			numNewClients++;
@@ -219,8 +300,7 @@ static Action Hook_ShotgunShot(const char[] te_name, const int[] players, int nu
 	for (int i = 0; i < numClients; i++)
 	{
 		int client = players[i];
-		if (GOKZ_GetOption(client, gC_QTOptionNames[QTOption_ShowPlayers]) == ShowPlayers_Enabled
-			 || TE_ReadNum("m_iPlayer") + 1 == GetObserverTarget(client))
+		if (!IsHiddenFrom(TE_ReadNum("m_iPlayer") + 1, client))
 		{
 			newClients[newTotal] = client;
 			newTotal++;
@@ -288,9 +368,7 @@ static Action Hook_EffectDispatch(const char[] te_name, const int[] players, int
 	for (int i = 0; i < numClients; i++)
 	{
 		int client = players[i];
-		if (GOKZ_GetOption(client, gC_QTOptionNames[QTOption_ShowPlayers]) == ShowPlayers_Enabled
-			|| runningClient == client
-			|| runningClient == GetObserverTarget(client))
+		if (!IsHiddenFrom(runningClient, client))
 		{
 			newClients[newTotal] = client;
 			newTotal++;

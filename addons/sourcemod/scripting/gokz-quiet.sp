@@ -7,6 +7,8 @@
 #include <gokz/core>
 #include <gokz/quiet>
 
+#include <autoexecconfig>
+
 #pragma newdecls required
 #pragma semicolon 1
 
@@ -130,6 +132,7 @@ void StopSounds(int client)
 void RegisterCommands()
 {
 	RegConsoleCmd("sm_hide", CommandToggleShowPlayers, "[KZ] Toggle the visibility of other players.");
+	RegConsoleCmd("sm_autohide", CommandToggleNearbyHidden, "[KZ] Toggle the visibility of nearby players.");
 	RegConsoleCmd("sm_stopsound", CommandStopSound, "[KZ] Stop all sounds e.g. map soundscapes (music).");
 }
 
