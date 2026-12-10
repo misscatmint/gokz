@@ -1321,7 +1321,7 @@ void PlaybackVersion2Post(int client, int bot)
 			SetEntPropFloat(client, Prop_Send, "m_flDuckAmount", 1.0);
 			SetEntProp(client, Prop_Send, "m_bDucking", false);
 			SetEntProp(client, Prop_Send, "m_bDucked", true);
-			SetEntityFlags(client, FL_DUCKING);
+			SetEntityFlags(client, GetEntityFlags(client) | FL_DUCKING);
 		}
 
 		botSpeed[bot] = GetVectorHorizontalLength(currentTickData.velocity);
