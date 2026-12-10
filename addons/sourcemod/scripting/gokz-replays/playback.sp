@@ -1116,6 +1116,7 @@ void PlaybackVersion2(int client, int bot, int &buttons, float vel[3], float ang
 		{
 			botPaused[bot] = false;
 			Movement_SetMovetype(client, MOVETYPE_LADDER);
+			SetBotLadderNormal(client, prevTickData.origin);
 		}
 		else
 		{
@@ -1192,6 +1193,49 @@ void PlaybackVersion2(int client, int bot, int &buttons, float vel[3], float ang
 			PrintToServer("==============================================================");
 		}
 		#endif
+	}
+}
+
+// The engine drops a LADDER player to WALK when a probe along minus their ladder normal misses,
+// and nothing sets the normal for a bot that is put on a ladder instead of grabbing it.
+static void SetBotLadderNormal(int client, const float origin[3])
+{
+	float mins[3], maxs[3], normal[3], end[3];
+	GetEntPropVector(client, Prop_Send, "m_vecMins", mins);
+	GetEntPropVector(client, Prop_Send, "m_vecMaxs", maxs);
+	GetEntPropVector(client, Prop_Send, "m_vecLadderNormal", normal);
+
+	if (GetVectorLength(normal) > 0.5)
+	{
+		for (int i = 0; i < 3; i++)
+		{
+			end[i] = origin[i] - normal[i] * 2.0;
+		}
+		TR_TraceHullFilter(origin, end, mins, maxs, CONTENTS_LADDER, TraceEntityFilterPlayers);
+		if (TR_DidHit())
+		{
+			return;
+		}
+	}
+
+	float nearestFraction = 2.0;
+	float nearestNormal[3];
+	end[2] = origin[2];
+	for (int i = 0; i < 8; i++)
+	{
+		float yaw = DegToRad(45.0 * i);
+		end[0] = origin[0] + Cosine(yaw) * 8.0;
+		end[1] = origin[1] + Sine(yaw) * 8.0;
+		TR_TraceHullFilter(origin, end, mins, maxs, CONTENTS_LADDER, TraceEntityFilterPlayers);
+		if (TR_DidHit() && TR_GetFraction() < nearestFraction)
+		{
+			nearestFraction = TR_GetFraction();
+			TR_GetPlaneNormal(INVALID_HANDLE, nearestNormal);
+		}
+	}
+	if (nearestFraction <= 1.0)
+	{
+		SetEntPropVector(client, Prop_Send, "m_vecLadderNormal", nearestNormal);
 	}
 }
 
