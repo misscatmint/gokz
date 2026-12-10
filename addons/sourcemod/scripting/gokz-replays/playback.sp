@@ -1106,14 +1106,16 @@ void PlaybackVersion2(int client, int bot, int &buttons, float vel[3], float ang
 		// We use the previous position/velocity data to recreate sounds accurately.
 		// This might not be necessary as we already did do this after the move of last tick,
 		// but we do it again just in case the values don't match up somehow (eg. collision with moving objects?)
-		TeleportEntity(client, NULL_VECTOR, prevTickData.angles, prevTickData.velocity);
-		// TeleportEntity does not set the absolute origin and velocity so we need to do it
-		// to prevent inaccurate eye position interpolation.
 		SetEntPropVector(client, Prop_Data, "m_vecVelocity", prevTickData.velocity);
 		SetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", prevTickData.velocity);
 		
 		SetEntPropVector(client, Prop_Data, "m_vecAbsOrigin", prevTickData.origin);
 		SetEntPropVector(client, Prop_Data, "m_vecOrigin", prevTickData.origin);
+
+		// Teleports lock a bot's eye angles, so the move doesn't take them from the command.
+		SetEntPropVector(client, Prop_Data, "v_angle", prevTickData.angles);
+		// Leave pushes out of the move, which starts from the recorded velocity.
+		SetEntPropVector(client, Prop_Data, "m_vecBaseVelocity", view_as<float>( { 0.0, 0.0, 0.0 } ));
 
 
 		// Set buttons and potential inputs.
