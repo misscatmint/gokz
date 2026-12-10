@@ -45,6 +45,7 @@ int gI_BotDuckPatchRestore[40]; // Size of patched section in gamedata
 int gI_BotDuckPatchLength;
 
 DynamicDetour gH_DHooks_TeamFull;
+DynamicDetour gH_DHooks_FinishMove;
 
 #include "gokz-replays/commands.sp"
 #include "gokz-replays/nav.sp"
@@ -190,6 +191,12 @@ public MRESReturn DHooks_OnTeamFull_Pre(Address pThis, DHookReturn hReturn, DHoo
 	return MRES_Supercede;
 }
 
+public MRESReturn DHooks_OnFinishMove_Post(DHookParam hParams)
+{
+	OnFinishMove_Playback(hParams.Get(1));
+	return MRES_Ignored;
+}
+
 // =====[ CLIENT EVENTS ]=====
 
 public void OnClientPutInServer(int client)
@@ -323,6 +330,17 @@ static void HookEvents()
 	if (!gH_DHooks_TeamFull.Enable(Hook_Pre, DHooks_OnTeamFull_Pre))
 	{
 		SetFailState("Failed to enable detour on CCSGameRules::TeamFull");
+	}
+
+	gH_DHooks_FinishMove = DynamicDetour.FromConf(gameData, "CPlayerMove::FinishMove");
+	if (gH_DHooks_FinishMove == INVALID_HANDLE)
+	{
+		SetFailState("Failed to find CPlayerMove::FinishMove function signature");
+	}
+
+	if (!gH_DHooks_FinishMove.Enable(Hook_Post, DHooks_OnFinishMove_Post))
+	{
+		SetFailState("Failed to enable detour on CPlayerMove::FinishMove");
 	}
 
 	// Remove bot auto duck behavior.

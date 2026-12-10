@@ -412,10 +412,83 @@ void OnPlayerRunCmdPost_Playback(int client)
 		}
 		if (botReplayVersion[bot] == 2)
 		{
-			PlaybackVersion2Post(client, bot);
+			PlaybackVersion2Post(bot);
 		}
 		break;
 	}
+}
+
+// FinishMove runs after the move and before touches and PostThink, so everything reading the bot afterward sees the recording.
+void OnFinishMove_Playback(int client)
+{
+	int bot = GetBotFromClient(client);
+	if (bot == -1 || !botDataLoaded[bot] || botReplayVersion[bot] != 2 || botPlaybackPaused[bot]
+		|| playbackTick[bot] == 0 || playbackTick[bot] == playbackTickData[bot].Length - 1)
+	{
+		return;
+	}
+
+	ReplayTickData tickData;
+	playbackTickData[bot].GetArray(playbackTick[bot], tickData);
+
+	SetEntPropVector(client, Prop_Data, "m_vecVelocity", tickData.velocity);
+	SetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", tickData.velocity);
+	SetEntPropVector(client, Prop_Data, "m_vecAbsOrigin", tickData.origin);
+	SetEntPropVector(client, Prop_Data, "m_vecOrigin", tickData.origin);
+
+	// v_angle is what plugins read as a player's eye angles.
+	SetEntPropVector(client, Prop_Data, "v_angle", tickData.angles);
+	SetEntPropFloat(client, Prop_Send, "m_angEyeAngles[0]", tickData.angles[0]);
+	SetEntPropFloat(client, Prop_Send, "m_angEyeAngles[1]", tickData.angles[1]);
+
+	// The movetype playback sets before the move, so the bot keeps it between ticks.
+	MoveType moveType = view_as<MoveType>(tickData.flags & RP_MOVETYPE_MASK);
+	if (moveType != MOVETYPE_WALK && moveType != MOVETYPE_LADDER)
+	{
+		moveType = MOVETYPE_NOCLIP;
+	}
+	Movement_SetMovetype(client, moveType);
+
+	// The engine reads the ground entity and MovementAPI reads the flag, so both have to match the recording.
+	int flags = GetEntityFlags(client);
+	if (tickData.flags & RP_FL_ONGROUND)
+	{
+		flags |= FL_ONGROUND;
+		if (GetEntPropEnt(client, Prop_Send, "m_hGroundEntity") == -1)
+		{
+			if (botJustTeleported[bot])
+			{
+				SetEntPropFloat(client, Prop_Send, "m_flFallVelocity", 0.0);
+			}
+			float endPosition[3], mins[3], maxs[3];
+			GetEntPropVector(client, Prop_Send, "m_vecMaxs", maxs);
+			GetEntPropVector(client, Prop_Send, "m_vecMins", mins);
+			endPosition = tickData.origin;
+			endPosition[2] -= 2.0;
+			TR_TraceHullFilter(tickData.origin, endPosition, mins, maxs, MASK_PLAYERSOLID, TraceEntityFilterPlayers);
+			if (TR_DidHit())
+			{
+				SetEntPropEnt(client, Prop_Data, "m_hGroundEntity", TR_GetEntityIndex());
+			}
+		}
+	}
+	else
+	{
+		flags &= ~FL_ONGROUND;
+		SetEntPropEnt(client, Prop_Data, "m_hGroundEntity", -1);
+	}
+	if (tickData.flags & RP_UNDER_WATER)
+	{
+		flags |= FL_INWATER;
+	}
+	if (tickData.flags & RP_FL_DUCKING)
+	{
+		flags |= FL_DUCKING;
+		SetEntPropFloat(client, Prop_Send, "m_flDuckAmount", 1.0);
+		SetEntProp(client, Prop_Send, "m_bDucking", false);
+		SetEntProp(client, Prop_Send, "m_bDucked", true);
+	}
+	SetEntityFlags(client, flags);
 }
 
 void GOKZ_OnOptionsLoaded_Playback(int client)
@@ -1031,7 +1104,7 @@ void PlaybackVersion2(int client, int bot, int &buttons, float vel[3], float ang
 			GOKZ_EmitSoundToClientSpectators(client, gC_ModeEndSounds[GOKZ_GetCoreOption(client, Option_Mode)], _, "Timer End");
 		}
 		// We use the previous position/velocity data to recreate sounds accurately.
-		// This might not be necessary as we already did do this in OnPlayerRunCmdPost of last tick,
+		// This might not be necessary as we already did do this after the move of last tick,
 		// but we do it again just in case the values don't match up somehow (eg. collision with moving objects?)
 		TeleportEntity(client, NULL_VECTOR, prevTickData.angles, prevTickData.velocity);
 		// TeleportEntity does not set the absolute origin and velocity so we need to do it
@@ -1250,7 +1323,7 @@ static void SetBotLadderNormal(int client, const float origin[3])
 	}
 }
 
-void PlaybackVersion2Post(int client, int bot)
+void PlaybackVersion2Post(int bot)
 {
 	if (botPlaybackPaused[bot])
 	{
@@ -1260,65 +1333,13 @@ void PlaybackVersion2Post(int client, int bot)
 	if (playbackTick[bot] != 0 && playbackTick[bot] != (size - 1))
 	{
 		ReplayTickData currentTickData;
-		ReplayTickData prevTickData;
 		playbackTickData[bot].GetArray(playbackTick[bot], currentTickData);
-		playbackTickData[bot].GetArray(IntMax(playbackTick[bot] - 1, 0), prevTickData);
-
-		// TeleportEntity does not set the absolute origin and velocity so we need to do it
-		// to prevent inaccurate eye position interpolation.
-		SetEntPropVector(client, Prop_Data, "m_vecVelocity", currentTickData.velocity);
-		SetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", currentTickData.velocity);
-		
-		SetEntPropVector(client, Prop_Data, "m_vecAbsOrigin", currentTickData.origin);
-		SetEntPropVector(client, Prop_Data, "m_vecOrigin", currentTickData.origin);
-
-		SetEntPropFloat(client, Prop_Send, "m_angEyeAngles[0]", currentTickData.angles[0]);
-		SetEntPropFloat(client, Prop_Send, "m_angEyeAngles[1]", currentTickData.angles[1]);
 
 		MoveType replayMoveType = view_as<MoveType>(currentTickData.flags & RP_MOVETYPE_MASK);
 		botMoveType[bot] = replayMoveType;
-		int entityFlags = GetEntityFlags(client);
-		if (replayMoveType == MOVETYPE_WALK)
+		if (replayMoveType == MOVETYPE_WALK && !(currentTickData.flags & RP_FL_ONGROUND))
 		{
-			if (currentTickData.flags & RP_FL_ONGROUND)
-			{
-				SetEntityFlags(client, entityFlags | FL_ONGROUND);
-				// The bot is on the ground, so there must be a ground entity attributed to the bot.
-				int groundEnt = GetEntPropEnt(client, Prop_Send, "m_hGroundEntity");
-				if (groundEnt == -1 && botJustTeleported[bot])
-				{
-					SetEntPropFloat(client, Prop_Send, "m_flFallVelocity", 0.0);
-					float endPosition[3], mins[3], maxs[3];
-					GetEntPropVector(client, Prop_Send, "m_vecMaxs", maxs);
-					GetEntPropVector(client, Prop_Send, "m_vecMins", mins);
-					endPosition = currentTickData.origin;
-					endPosition[2] -= 2.0;
-					TR_TraceHullFilter(currentTickData.origin, endPosition, mins, maxs, MASK_PLAYERSOLID, TraceEntityFilterPlayers);
-
-					// This should always hit.
-					if (TR_DidHit())
-					{
-						groundEnt = TR_GetEntityIndex();
-						SetEntPropEnt(client, Prop_Data, "m_hGroundEntity", groundEnt);
-					}
-				}
-			}
-			else
-			{
-				botJustTeleported[bot] = false;
-			}
-		}
-		
-		if (currentTickData.flags & RP_UNDER_WATER)
-		{
-			SetEntityFlags(client, entityFlags | FL_INWATER);
-		}
-		if (currentTickData.flags & RP_FL_DUCKING)
-		{
-			SetEntPropFloat(client, Prop_Send, "m_flDuckAmount", 1.0);
-			SetEntProp(client, Prop_Send, "m_bDucking", false);
-			SetEntProp(client, Prop_Send, "m_bDucked", true);
-			SetEntityFlags(client, GetEntityFlags(client) | FL_DUCKING);
+			botJustTeleported[bot] = false;
 		}
 
 		botSpeed[bot] = GetVectorHorizontalLength(currentTickData.velocity);
