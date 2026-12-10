@@ -19,6 +19,10 @@
 		"chi"		"{grey}已屏蔽其他玩家模型."
 		"ru"		"{grey}Теперь вы не видите остальных игроков."
 	}
+	"Option - Show Players - Nearby Hidden"
+	{
+		"en"		"{grey}You are now hiding nearby players."
+	}
 	"Option - Soundscapes - Enable"
 	{
 		"en"		"{grey}Soundscapes are now enabled."
@@ -39,6 +43,18 @@
 		"en"		"Show players"
 		"chi"		"屏蔽其他玩家"
 		"ru"		"Показать игроков"
+	}
+	"Options Menu - All"
+	{
+		"en"		"All"
+	}
+	"Options Menu - Except Nearby"
+	{
+		"en"		"Except nearby"
+	}
+	"Options Menu - None"
+	{
+		"en"		"None"
 	}
 	"Options Menu - Soundscapes"
 	{

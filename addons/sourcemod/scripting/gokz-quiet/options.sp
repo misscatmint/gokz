@@ -39,6 +39,10 @@ void PrintOptionChangeMessage(int client, QTOption option, any newValue)
 				{
 					GOKZ_PrintToChat(client, true, "%t", "Option - Show Players - Enable");
 				}
+				case ShowPlayers_NearbyHidden:
+				{
+					GOKZ_PrintToChat(client, true, "%t", "Option - Show Players - Nearby Hidden");
+				}
 			}
 		}
 		case QTOption_Soundscapes:
@@ -130,7 +134,7 @@ public void TopMenuHandler_QT(TopMenu topmenu, TopMenuAction action, TopMenuObje
 		{
 			case QTOption_ShowPlayers:
 			{
-				FormatToggleableOptionDisplay(param, option, buffer, maxlength);
+				FormatShowPlayersOptionDisplay(param, option, buffer, maxlength);
 			}
 			case QTOption_Soundscapes:
 			{
@@ -195,6 +199,29 @@ void FormatToggleableOptionDisplay(int client, QTOption option, char[] buffer, i
 			gC_QTOptionPhrases[option], client, 
 			"Options Menu - Enabled", client);
 	}
+}
+
+void FormatShowPlayersOptionDisplay(int client, QTOption option, char[] buffer, int maxlength)
+{
+	char value[32];
+	switch (GOKZ_GetOption(client, gC_QTOptionNames[option]))
+	{
+		case ShowPlayers_Disabled:
+		{
+			value = "Options Menu - None";
+		}
+		case ShowPlayers_Enabled:
+		{
+			value = "Options Menu - All";
+		}
+		case ShowPlayers_NearbyHidden:
+		{
+			value = "Options Menu - Except Nearby";
+		}
+	}
+	FormatEx(buffer, maxlength, "%T - %T",
+		gC_QTOptionPhrases[option], client,
+		value, client);
 }
 
 void FormatVolumeOptionDisplay(int client, QTOption option, char[] buffer, int maxlength)
