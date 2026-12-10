@@ -222,7 +222,10 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	OnPlayerRunCmd_Recording(client);
 	if (IsFakeClient(client))
 	{
-		OnPlayerRunCmd_Playback(client, buttons, vel, angles);
+		if (OnPlayerRunCmd_Playback(client, buttons, vel, angles))
+		{
+			return Plugin_Handled;
+		}
 		return Plugin_Changed;
 	}
 	return Plugin_Continue;

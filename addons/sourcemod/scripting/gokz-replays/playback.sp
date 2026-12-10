@@ -372,11 +372,12 @@ void OnClientDisconnect_Playback(int client)
 	}
 }
 
-void OnPlayerRunCmd_Playback(int client, int &buttons, float vel[3], float angles[3])
+// Returns whether playback holds the bot in place, so its command should be cancelled.
+bool OnPlayerRunCmd_Playback(int client, int &buttons, float vel[3], float angles[3])
 {
 	if (!IsFakeClient(client))
 	{
-		return;
+		return false;
 	}
 	
 	for (int bot; bot < RP_MAX_BOTS; bot++)
@@ -389,11 +390,12 @@ void OnPlayerRunCmd_Playback(int client, int &buttons, float vel[3], float angle
 
 		switch (botReplayVersion[bot])
 		{
-			case 1: PlaybackVersion1(client, bot, buttons);
-			case 2: PlaybackVersion2(client, bot, buttons, vel, angles);
+			case 1: return PlaybackVersion1(client, bot, buttons);
+			case 2: return PlaybackVersion2(client, bot, buttons, vel, angles);
 		}
 		break;
 	}
+	return false;
 }
 
 void OnPlayerRunCmdPost_Playback(int client)
@@ -873,7 +875,7 @@ static bool LoadFormatVersion2Replay(File file, int client, int bot)
 	return true;
 }
 
-static void PlaybackVersion1(int client, int bot, int &buttons)
+static bool PlaybackVersion1(int client, int bot, int &buttons)
 {		
 	int size = playbackTickData[bot].Length;
 	float repOrigin[3], repAngles[3];
@@ -888,11 +890,11 @@ static void PlaybackVersion1(int client, int bot, int &buttons)
 		repOrigin[2] = playbackTickData[bot].Get(playbackTick[bot], 2);
 		repAngles[0] = playbackTickData[bot].Get(playbackTick[bot], 3);
 		repAngles[1] = playbackTickData[bot].Get(playbackTick[bot], 4);
-		TeleportEntity(client, repOrigin, repAngles, view_as<float>( { 0.0, 0.0, 0.0 } ));
 		
 		if (!inBreather[bot])
 		{
 			// Start the breather period
+			TeleportEntity(client, repOrigin, repAngles, view_as<float>( { 0.0, 0.0, 0.0 } ));
 			inBreather[bot] = true;
 			breatherStartTime[bot] = GetEngineTime();
 			if (playbackTick[bot] == (size - 1)) 
@@ -917,7 +919,9 @@ static void PlaybackVersion1(int client, int bot, int &buttons)
 				botDataLoaded[bot] = false;
 				ServerCommand("bot_kick %s", botName[bot]);
 			}
+			return false;
 		}
+		return true;
 	}
 	else
 	{
@@ -926,7 +930,7 @@ static void PlaybackVersion1(int client, int bot, int &buttons)
 			playbackTickData[bot].Clear();
 			botDataLoaded[bot] = false;
 			ServerCommand("bot_kick %s", botName[bot]);
-			return;
+			return false;
 		}
 		
 		// Load in the next tick
@@ -941,8 +945,7 @@ static void PlaybackVersion1(int client, int bot, int &buttons)
 		// Check if the replay is paused
 		if (botPlaybackPaused[bot])
 		{
-			TeleportEntity(client, repOrigin, repAngles, view_as<float>( { 0.0, 0.0, 0.0 } ));
-			return;
+			return true;
 		}
 		
 		// Set velocity to travel from current origin to recorded origin
@@ -1037,8 +1040,9 @@ static void PlaybackVersion1(int client, int bot, int &buttons)
 
 		playbackTick[bot]++;
 	}
+	return false;
 }
-void PlaybackVersion2(int client, int bot, int &buttons, float vel[3], float angles[3])
+bool PlaybackVersion2(int client, int bot, int &buttons, float vel[3], float angles[3])
 {
 	int size = playbackTickData[bot].Length;
 	ReplayTickData prevTickData;
@@ -1050,11 +1054,11 @@ void PlaybackVersion2(int client, int bot, int &buttons, float vel[3], float ang
 		// Move the bot and pause them at that tick
 		playbackTickData[bot].GetArray(playbackTick[bot], currentTickData);
 		playbackTickData[bot].GetArray(IntMax(playbackTick[bot] - 1, 0), prevTickData);
-		TeleportEntity(client, currentTickData.origin, currentTickData.angles, view_as<float>( { 0.0, 0.0, 0.0 } ));
 		
 		if (!inBreather[bot])
 		{
 			// Start the breather period
+			TeleportEntity(client, currentTickData.origin, currentTickData.angles, view_as<float>( { 0.0, 0.0, 0.0 } ));
 			inBreather[bot] = true;
 			breatherStartTime[bot] = GetEngineTime();
 		}
@@ -1072,7 +1076,9 @@ void PlaybackVersion2(int client, int bot, int &buttons, float vel[3], float ang
 				botDataLoaded[bot] = false;
 				ServerCommand("bot_kick %s", botName[bot]);
 			}
+			return false;
 		}
+		return true;
 	}
 	else
 	{
@@ -1081,7 +1087,7 @@ void PlaybackVersion2(int client, int bot, int &buttons, float vel[3], float ang
 			playbackTickData[bot].Clear();
 			botDataLoaded[bot] = false;
 			ServerCommand("bot_kick %s", botName[bot]);
-			return;
+			return false;
 		}
 		
 		// Load in the next tick
@@ -1091,8 +1097,7 @@ void PlaybackVersion2(int client, int bot, int &buttons, float vel[3], float ang
 		// Check if the replay is paused
 		if (botPlaybackPaused[bot])
 		{
-			TeleportEntity(client, currentTickData.origin, currentTickData.angles, view_as<float>( { 0.0, 0.0, 0.0 } ));
-			return;
+			return true;
 		}
 
 		// Play timer start/end sound, if necessary. Reset teleports
@@ -1277,6 +1282,7 @@ void PlaybackVersion2(int client, int bot, int &buttons, float vel[3], float ang
 		}
 		#endif
 	}
+	return false;
 }
 
 // The engine drops a LADDER player to WALK when a probe along minus their ladder normal misses,
