@@ -1117,6 +1117,19 @@ void PlaybackVersion2(int client, int bot, int &buttons, float vel[3], float ang
 			botPaused[bot] = false;
 			Movement_SetMovetype(client, MOVETYPE_LADDER);
 			SetBotLadderNormal(client, prevTickData.origin);
+
+			// The engine's grab ignores jumps for 0.2 s, but never runs for a bot already put on the ladder.
+			// The recorded grab was one tick ago, and the move's curtime is the bot's tick base.
+			if (playbackTick[bot] >= 2)
+			{
+				ReplayTickData beforePrevTickData;
+				playbackTickData[bot].GetArray(playbackTick[bot] - 2, beforePrevTickData);
+				if ((beforePrevTickData.flags & RP_MOVETYPE_MASK) != view_as<int>(MOVETYPE_LADDER))
+				{
+					float curtime = float(GetEntProp(client, Prop_Send, "m_nTickBase")) * GetTickInterval();
+					SetEntPropFloat(client, Prop_Data, "m_ignoreLadderJumpTime", curtime + 0.2 - GetTickInterval());
+				}
+			}
 		}
 		else
 		{
