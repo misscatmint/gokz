@@ -649,6 +649,7 @@ static bool LoadFormatVersion1Replay(File file, int bot)
 	}
 	
 	playbackTick[bot] = 0;
+	inBreather[bot] = false;
 	botDataLoaded[bot] = true;
 	
 	delete file;
@@ -864,6 +865,7 @@ static bool LoadFormatVersion2Replay(File file, int client, int bot)
 	}
 	
 	playbackTick[bot] = 0;
+	inBreather[bot] = false;
 	botDataLoaded[bot] = true;
 	
 	delete file;
