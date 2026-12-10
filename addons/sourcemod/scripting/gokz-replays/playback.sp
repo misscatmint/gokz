@@ -33,7 +33,6 @@ static int botStyle[RP_MAX_BOTS];
 static float botTime[RP_MAX_BOTS];
 static int botTimeTicks[RP_MAX_BOTS];
 static char botAlias[RP_MAX_BOTS][MAX_NAME_LENGTH];
-static bool botPaused[RP_MAX_BOTS];
 static bool botPlaybackPaused[RP_MAX_BOTS];
 static int botKnife[RP_MAX_BOTS];
 static int botWeapon[RP_MAX_BOTS];
@@ -1114,7 +1113,6 @@ void PlaybackVersion2(int client, int bot, int &buttons, float vel[3], float ang
 		}
 		else if (replayMoveType == MOVETYPE_LADDER)
 		{
-			botPaused[bot] = false;
 			Movement_SetMovetype(client, MOVETYPE_LADDER);
 			SetBotLadderNormal(client, prevTickData.origin);
 
@@ -1285,7 +1283,6 @@ void PlaybackVersion2Post(int client, int bot)
 			if (currentTickData.flags & RP_FL_ONGROUND)
 			{
 				SetEntityFlags(client, entityFlags | FL_ONGROUND);
-				botPaused[bot] = false;
 				// The bot is on the ground, so there must be a ground entity attributed to the bot.
 				int groundEnt = GetEntPropEnt(client, Prop_Send, "m_hGroundEntity");
 				if (groundEnt == -1 && botJustTeleported[bot])
