@@ -39,6 +39,58 @@ public void OnPluginStart()
 
 
 
+// =====[ CLIENT EVENTS ]=====
+
+static int gI_HeldWeaponSlot[MAXPLAYERS + 1];
+
+public void OnClientPutInServer(int client)
+{
+	gI_HeldWeaponSlot[client] = -1;
+}
+
+public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float vel[3], const float angles[3], int weapon, int subtype, int cmdnum, int tickcount, int seed, const int mouse[2])
+{
+	if (IsPlayerAlive(client))
+	{
+		gI_HeldWeaponSlot[client] = GetActiveWeaponSlot(client);
+	}
+}
+
+public void GOKZ_OnJoinTeam(int client, int team)
+{
+	// Joining a team respawns the player with new weapons, so select the held one again by its slot
+	if (team == CS_TEAM_SPECTATOR || IsFakeClient(client) || gI_HeldWeaponSlot[client] == -1)
+	{
+		return;
+	}
+	int weapon = GetPlayerWeaponSlot(client, gI_HeldWeaponSlot[client]);
+	if (weapon != -1)
+	{
+		char classname[64];
+		GetEntityClassname(weapon, classname, sizeof(classname));
+		FakeClientCommand(client, "use %s", classname);
+	}
+}
+
+static int GetActiveWeaponSlot(int client)
+{
+	int activeWeapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+	if (activeWeapon == -1)
+	{
+		return -1;
+	}
+	for (int slot = CS_SLOT_PRIMARY; slot <= CS_SLOT_C4; slot++)
+	{
+		if (GetPlayerWeaponSlot(client, slot) == activeWeapon)
+		{
+			return slot;
+		}
+	}
+	return -1;
+}
+
+
+
 // =====[ SPEC MENU ]=====
 
 int DisplaySpecMenu(int client, bool useFilter = false, char[] filter = "")
