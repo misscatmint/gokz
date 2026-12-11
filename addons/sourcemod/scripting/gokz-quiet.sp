@@ -7,6 +7,8 @@
 #include <gokz/core>
 #include <gokz/quiet>
 
+#include <autoexecconfig>
+
 #pragma newdecls required
 #pragma semicolon 1
 
@@ -75,8 +77,16 @@ public void GOKZ_OnJoinTeam(int client, int team)
 	OnJoinTeam_HidePlayers(client, team);
 }
 
+public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon, int &subtype, int &cmdnum, int &tickcount, int &seed, int mouse[2])
+{
+	OnPlayerRunCmd_HidePlayers(client);
+	return Plugin_Continue;
+}
+
 public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float vel[3], const float angles[3], int weapon, int subtype, int cmdnum, int tickcount, int seed, const int mouse[2])
 {
+	OnPlayerRunCmdPost_HidePlayers();
+
 	if (!IsValidClient(client))
 	{
 		return;
@@ -122,6 +132,7 @@ void StopSounds(int client)
 void RegisterCommands()
 {
 	RegConsoleCmd("sm_hide", CommandToggleShowPlayers, "[KZ] Toggle the visibility of other players.");
+	RegConsoleCmd("sm_autohide", CommandToggleNearbyHidden, "[KZ] Toggle the visibility of nearby players.");
 	RegConsoleCmd("sm_stopsound", CommandStopSound, "[KZ] Stop all sounds e.g. map soundscapes (music).");
 }
 
