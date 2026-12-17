@@ -63,6 +63,10 @@
 
  * `!goto` - Teleport to another player. Usage: `!goto <player>`
 
+### gokz-ljroom
+
+ * `!lj`/`!ljarea`/`!jsarea` - Teleport to the map's longjump room.
+
 ### gokz-saveloc
 
  * `!saveloc` - Save location. Usage: `!saveloc <name>`
