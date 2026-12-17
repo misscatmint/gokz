@@ -21,8 +21,9 @@ is reused from then on.
 
 check compiles the current branch and the upstream code it's built on, and
 fails if a plugin outside the allowlist or its gamedata differs, or if a plugin
-was deleted. It changes nothing. The upstream code is the release the branch is
-on, or for a branch started from upstream's dev, the commit it started from.
+was deleted. A plugin upstream doesn't have is fine, since adding one modifies
+none of theirs. It changes nothing. The upstream code is the release the branch
+is on, or for a branch started from upstream's dev, the commit it started from.
 
 release runs check on srs-dev and adds the srs version suffix to every plugin
 that differs from upstream. Then it tags srs-dev as the next srs release and
@@ -260,7 +261,7 @@ def check(base: str) -> list[str]:
     """Return the plugins whose compiled code differs between base and HEAD.
 
     Exits if one outside the allowlist differs or was deleted, or if its
-    gamedata differs.
+    gamedata differs. Plugins upstream doesn't have are allowed.
     """
     print(f'comparing with upstream {base}')
 
@@ -273,7 +274,8 @@ def check(base: str) -> list[str]:
     gamedata = git('diff-tree', '-r', '--name-only', base, 'HEAD', '--',
                    GAMEDATA).splitlines()
     forbidden = [
-        *(name for name in changed if name not in ALLOWED or name not in srs),
+        *(name for name in changed
+          if name in upstream and (name not in ALLOWED or name not in srs)),
         *(path for path in gamedata
           if Path(path).name.split('.')[0] not in ALLOWED)]
     if forbidden:
