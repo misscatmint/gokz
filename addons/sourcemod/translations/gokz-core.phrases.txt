@@ -45,6 +45,10 @@
 		"chi"		"{darkred}你切换了模式,计时已中止."
 		"ru"		"{darkred}Ваш таймер обнулен, потому что вы переключили режим."
 	}
+	"Timer Stopped (LJ Room)"
+	{
+		"en"		"{darkred}Your timer has stopped because you used !lj."
+	}
 	"Make Checkpoint"
 	{
 		// You have made a checkpoint (#3).
@@ -212,6 +216,10 @@
 		"#format"	"{1:d}"
 		"en"		"{grey}The end of {bluegrey}Bonus {1} {grey}was not found."
 		"chi"		"{grey}未找到 {bluegrey}奖励关 {1} {grey}的开头."
+	}
+	"No LJ Room Found"
+	{
+		"en"		"{grey}The LJ room was not found."
 	}
 	"Option - Virtual Button Indicators - Enable"
 	{

@@ -10,6 +10,9 @@ void RegisterCommands()
 	RegConsoleCmd("sm_start", CommandTeleportToStart, "[KZ] Teleport to the start.");
 	RegConsoleCmd("sm_searchstart", CommandSearchStart, "[KZ] Teleport to the start zone/button of a specified course.");
 	RegConsoleCmd("sm_end", CommandTeleportToEnd, "[KZ] Teleport to the end.");
+	RegConsoleCmd("sm_lj", CommandTeleportToLJRoom, "[KZ] Teleport to the map's LJ room.");
+	RegConsoleCmd("sm_ljarea", CommandTeleportToLJRoom, "[KZ] Teleport to the map's LJ room.");
+	RegConsoleCmd("sm_jsarea", CommandTeleportToLJRoom, "[KZ] Teleport to the map's LJ room.");
 	RegConsoleCmd("sm_restart", CommandTeleportToStart, "[KZ] Teleport to your start position.");
 	RegConsoleCmd("sm_r", CommandTeleportToStart, "[KZ] Teleport to your start position.");
 	RegConsoleCmd("sm_setstartpos", CommandSetStartPos, "[KZ] Set your custom start position to your current position.");
@@ -209,6 +212,12 @@ public Action CommandTeleportToEnd(int client, int args)
 			GOKZ_PrintToChat(client, true, "%t", "Invalid Course Number", argCourse);
 		}
 	}
+	return Plugin_Handled;
+}
+
+public Action CommandTeleportToLJRoom(int client, int args)
+{
+	TeleportToLJRoom(client);
 	return Plugin_Handled;
 }
 

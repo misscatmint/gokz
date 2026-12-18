@@ -63,6 +63,7 @@ ConVar gCV_sv_full_alltalk;
 #include "gokz-core/map/mapfile.sp"
 #include "gokz-core/map/prefix.sp"
 #include "gokz-core/map/starts.sp"
+#include "gokz-core/map/ljroom.sp"
 #include "gokz-core/map/zones.sp"
 #include "gokz-core/map/end.sp"
 
@@ -335,6 +336,7 @@ public void OnMapStart()
 	OnMapStart_Prefix();
 	OnMapStart_CourseRegister();
 	OnMapStart_MapStarts();
+	OnMapStart_MapLJRoom();
 	OnMapStart_MapEnd();
 	OnMapStart_VirtualButtons();
 	OnMapStart_FixMissingSpawns();
@@ -359,6 +361,7 @@ public void OnConfigsExecuted()
 {
 	OnConfigsExecuted_TimeLimit();
 	OnConfigsExecuted_OptionsMenu();
+	OnConfigsExecuted_MapLJRoom();
 }
 
 public Action OnNormalSound(int clients[MAXPLAYERS], int &numClients, char sample[PLATFORM_MAX_PATH], int &entity, int &channel, float &volume, int &level, int &pitch, int &flags, char soundEntry[PLATFORM_MAX_PATH], int &seed)
@@ -389,6 +392,7 @@ public void OnEntitySpawned(int entity)
 	OnEntitySpawned_MapTriggers(entity);
 	OnEntitySpawned_MapButtons(entity);
 	OnEntitySpawned_MapStarts(entity);
+	OnEntitySpawned_MapLJRoom(entity);
 	OnEntitySpawned_MapZones(entity);
 }
 

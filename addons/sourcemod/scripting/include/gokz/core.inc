@@ -251,6 +251,7 @@ enum TriggerType
 #define GOKZ_SOUND_TIMER_STOP "buttons/button18.wav"
 
 #define GOKZ_START_NAME "climb_start"
+#define GOKZ_JUMPSTAT_AREA_NAME "climb_jumpstat_area"
 #define GOKZ_BONUS_START_NAME_REGEX "^climb_bonus(\\d+)_start$"
 #define GOKZ_BONUS_END_NAME_REGEX "^climb_bonus(\\d+)_end$"
 
@@ -276,6 +277,7 @@ enum TriggerType
 #define GOKZ_CFG_OPTIONS_ROOT "Options"
 #define GOKZ_CFG_OPTIONS_DESCRIPTION "description"
 #define GOKZ_CFG_OPTIONS_DEFAULT "default"
+#define GOKZ_LJ_ROOMS_FILE "data/gokz-core/ljrooms.txt" // In Path_SM
 
 #define GOKZ_OPTION_MAX_NAME_LENGTH 30
 #define GOKZ_OPTION_MAX_DESC_LENGTH 255

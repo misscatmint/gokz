@@ -709,6 +709,35 @@ void TeleportToEnd(int client, int course)
 	Call_GOKZ_OnTeleportToEnd_Post(client, course);
 }
 
+void TeleportToLJRoom(int client)
+{
+	float origin[3], angles[3];
+	if (!GetLJRoomPosition(origin, angles))
+	{
+		GOKZ_PrintToChat(client, true, "%t", "No LJ Room Found");
+		return;
+	}
+
+	if (GOKZ_GetCoreOption(client, Option_Safeguard) > Safeguard_Disabled && GetTimerRunning(client) && GetValidTimer(client))
+	{
+		GOKZ_PrintToChat(client, true, "%t", "Safeguard - Blocked");
+		PlayErrorSound(client);
+		return;
+	}
+
+	if (!IsPlayerAlive(client))
+	{
+		GOKZ_RespawnPlayer(client);
+	}
+
+	TeleportPlayer(client, origin, angles);
+
+	if (TimerStop(client))
+	{
+		GOKZ_PrintToChat(client, true, "%t", "Timer Stopped (LJ Room)");
+	}
+}
+
 void SetEndPosition(int client, const float origin[3] = NULL_VECTOR, const float angles[3] = NULL_VECTOR)
 {
 	if (!IsNullVector(origin))

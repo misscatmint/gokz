@@ -50,3 +50,8 @@
 [
 	climb_mapping_api_version(integer) : "KZ | Mapping API Version" : 1 : "When the fgd changes with a Mapping API update and you update the fgd, then you have to change this parameter in hammer to the correct version (written at the top of the new fgd) on every map you use it on!"
 ]
+
+@PointClass base(Targetname, Parentname, Angles, PlayerClass) studio("models/editor/playerstart.mdl") = info_teleport_destination :
+	"An entity that does nothing itself, but can be used to specify the destination for a trigger_teleport entity. KZ: name it climb_start for the main course's start position, climb_bonusN_start for bonus N's, or climb_jumpstat_area for the LJ room that !lj teleports to."
+[
+]

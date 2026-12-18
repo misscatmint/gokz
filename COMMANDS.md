@@ -11,6 +11,7 @@
  * `!start`/`!restart`/`!r` - Teleport to your start position.
  * `!searchstart` - Search for the start timer of a course and teleport to it. Usage: `!searchstart <main/#course>`
  * `!end` - Teleport to the end timer of a course. Usage: `!end <main/#course>`.
+ * `!lj`/`!ljarea`/`!jsarea` - Teleport to the map's longjump room.
  * `!setstartpos`/`!ssp` - Set your custom start position to your current position.
  * `!clearstartpos`/`!csp` - Clear your custom start position.
  * `!main`/`!m` - Teleport to the start of the main course.
