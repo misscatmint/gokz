@@ -70,6 +70,7 @@ void CreateNatives()
 {
 	CreateNative("GOKZ_JS_InvalidateJump", Native_InvalidateJump);
 	CreateNative("GOKZ_JS_GetDistanceTier", Native_GetDistanceTier);
+	CreateNative("GOKZ_JS_BroadcastJumpstat", Native_BroadcastJumpstat);
 }
 
 public int Native_InvalidateJump(Handle plugin, int numParams)
@@ -81,4 +82,13 @@ public int Native_InvalidateJump(Handle plugin, int numParams)
 public int Native_GetDistanceTier(Handle plugin, int numParams)
 {
 	return GetDistanceTier(GetNativeCell(1), GetNativeCell(2), GetNativeCell(3), GetNativeCell(4));
+}
+
+public int Native_BroadcastJumpstat(Handle plugin, int numParams)
+{
+	char prefix[128], name[MAX_NAME_LENGTH];
+	GetNativeString(1, prefix, sizeof(prefix));
+	GetNativeString(2, name, sizeof(name));
+	BroadcastJumpstat(prefix, name, GetNativeCell(3), GetNativeCell(4), GetNativeCell(5));
+	return 0;
 } 

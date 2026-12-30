@@ -375,6 +375,18 @@ native void GOKZ_JS_InvalidateJump(int client);
  */
 native int GOKZ_JS_GetDistanceTier(int jumpType, int mode, float distance, float offset = 0.0);
 
+/**
+ * Broadcasts a jumpstat to players in chat and with its tier's sound, following
+ * their broadcast options. The jumper doesn't have to be on the server.
+ *
+ * @param prefix		Chat prefix, or an empty string to use the server's own.
+ * @param name			Name of the jumper.
+ * @param jumpType		Type of jump.
+ * @param distance		Distance of the jump in units.
+ * @param tier			Distance tier of the jump.
+ */
+native void GOKZ_JS_BroadcastJumpstat(const char[] prefix, const char[] name, int jumpType, float distance, int tier);
+
 
 
 // =====[ STOCKS ]=====
