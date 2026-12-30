@@ -69,10 +69,16 @@ void Call_OnFailstatAlways(Jump jump)
 void CreateNatives()
 {
 	CreateNative("GOKZ_JS_InvalidateJump", Native_InvalidateJump);
+	CreateNative("GOKZ_JS_GetDistanceTier", Native_GetDistanceTier);
 }
 
 public int Native_InvalidateJump(Handle plugin, int numParams)
 {
 	InvalidateJumpstat(GetNativeCell(1));
 	return 0;
+}
+
+public int Native_GetDistanceTier(Handle plugin, int numParams)
+{
+	return GetDistanceTier(GetNativeCell(1), GetNativeCell(2), GetNativeCell(3), GetNativeCell(4));
 } 
