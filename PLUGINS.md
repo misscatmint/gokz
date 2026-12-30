@@ -24,6 +24,10 @@ A simple chat processor. Also blocks many game messages to keep chat relatively 
 
 Uses the [GlobalAPI SourceMod plugin](https://bitbucket.org/kztimerglobalteam/globalapi-smplugin) to link the server to a global database, allowing players to compete across servers by submitting their timer to a global leaderboard. Also enforces several configuration restrictions and a global ban list. **Requires gokz-replays and gokz-anticheat. Integrates with gokz-localranks menus.**
 
+### gokz-globalbroadcast
+
+Provides natives for other plugins to broadcast global records and top times, including ones set on another server. **Requires gokz-global.**
+
 ### gokz-goto
 
 Adds a command and menu that provides an easy way for players to teleport to other players.
