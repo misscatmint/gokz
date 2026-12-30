@@ -29,6 +29,8 @@ bool gB_BaseComm;
 char gC_PlayerTags[MAXPLAYERS + 1][32];
 char gC_PlayerTagColors[MAXPLAYERS + 1][16];
 
+GlobalForward gH_OnChatMessage;
+
 ConVar gCV_gokz_chat_processing;
 ConVar gCV_gokz_connection_messages;
 
@@ -39,6 +41,7 @@ ConVar gCV_gokz_connection_messages;
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
 {
 	CreateNatives();
+	gH_OnChatMessage = new GlobalForward("GOKZ_CH_OnChatMessage", ET_Ignore, Param_Cell, Param_String, Param_String);
 	RegPluginLibrary("gokz-chat");
 	return APLRes_Success;
 }
@@ -182,6 +185,12 @@ void OnClientSayCommand_ChatProcessing(int client, const char[] command, const c
 
 	PrintToConsoleAll("%s%s%s : %s", spectatorMark, gC_PlayerTags[client], sanitisedName, sanitisedMessage);
 	PrintToServer("%s%s%s : %s", spectatorMark, gC_PlayerTags[client], sanitisedName, sanitisedMessage);
+
+	Call_StartForward(gH_OnChatMessage);
+	Call_PushCell(client);
+	Call_PushString(sanitisedMessage);
+	Call_PushString(line);
+	Call_Finish();
 }
 
 bool UsedBaseChat(int client, const char[] command, const char[] message)

@@ -11,6 +11,19 @@
 
 
 
+// =====[ FORWARDS ]=====
+
+/**
+ * Called after a player's chat message has been shown.
+ *
+ * @param client		Client index.
+ * @param message		What the player typed, without control characters.
+ * @param line			Whole line as shown, with the chat tag, name and color codes.
+ */
+forward void GOKZ_CH_OnChatMessage(int client, const char[] message, const char[] line);
+
+
+
 // =====[ NATIVES ]=====
 
 /**
