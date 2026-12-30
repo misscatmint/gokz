@@ -1,6 +1,7 @@
 #include <sourcemod>
 
 #include <gokz/core>
+#include <gokz/srs>
 #include <gokz/global>
 #include <gokz/globalbroadcast>
 
@@ -14,7 +15,7 @@ public Plugin myinfo =
 	name = "GOKZ Global Broadcast",
 	author = "catmint",
 	description = "Lets other plugins broadcast global records and top times",
-	version = GOKZ_VERSION,
+	version = GOKZ_SRS_VERSION,
 	url = GOKZ_SOURCE_URL
 };
 
