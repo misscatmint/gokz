@@ -47,6 +47,10 @@ Stores and loads player options in a database. Also stores maps and their course
 
 Provides client-facing functionality of the local database, such as personal bests, time rankings, server record announcements, and menus to browse the leaderboards. **Requires gokz-localdb.**
 
+### gokz-ljroom
+
+Adds a command that teleports players to the map's longjump room. The rooms are listed in `data/gokz-ljroom/ljrooms.txt`.
+
 ### gokz-measure
 
 Adds tools that help the player measure things such as distance between two points.
