@@ -69,6 +69,8 @@ bool Spectate(int client)
 	// Put player in free look mode and apply according movetype
 	SetEntProp(client, Prop_Send, "m_iObserverMode", 6);
 	SetEntityMoveType(client, MOVETYPE_OBSERVER);	
+	// Joining with nobody alive sets this, and the next player to spawn would then be spectated.
+	SetEntProp(client, Prop_Data, "m_bForcedObserverMode", false);
 	return true;
 }
 
