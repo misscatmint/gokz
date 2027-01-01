@@ -215,6 +215,13 @@ public Action CommandSpec(int client, int args)
 		char specifiedPlayer[MAX_NAME_LENGTH];
 		GetCmdArg(1, specifiedPlayer, sizeof(specifiedPlayer));
 
+		// The target filter below rejects a client who is already spectating.
+		if (StrEqual(specifiedPlayer, "@me"))
+		{
+			Spectate(client);
+			return Plugin_Handled;
+		}
+
 		char targetName[MAX_TARGET_LENGTH];
 		int targetList[1], targetCount;
 		bool tnIsML;
