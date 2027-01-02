@@ -8,6 +8,13 @@
 
 
 
+// Rows further apart than this are a teleport, since no player moves this far in a tick.
+#define MAX_BLEND_DISTANCE 64.0
+#define NORMAL_SPEED_INDEX 2
+
+static const float playbackSpeeds[] = { 0.25, 0.5, 1.0, 2.0, 4.0 };
+static const char playbackSpeedNames[][] = { "0.25", "0.5", "1", "2", "4" };
+
 static int preAndPostRunTickCount;
 
 static int playbackTick[RP_MAX_BOTS];
@@ -34,6 +41,9 @@ static float botTime[RP_MAX_BOTS];
 static int botTimeTicks[RP_MAX_BOTS];
 static char botAlias[RP_MAX_BOTS][MAX_NAME_LENGTH];
 static bool botPlaybackPaused[RP_MAX_BOTS];
+static int botSpeedIndex[RP_MAX_BOTS];
+// The server tick the next recorded tick plays on. The engine can run two bot commands in a tick after cancelled ones.
+static int botNextPlayTick[RP_MAX_BOTS];
 static int botKnife[RP_MAX_BOTS];
 static int botWeapon[RP_MAX_BOTS];
 static int botJumpType[RP_MAX_BOTS];
@@ -232,6 +242,23 @@ void PlaybackTogglePause(int bot)
 	}
 }
 
+// Format 1 replays only play at normal speed.
+bool PlaybackSpeedSupported(int bot)
+{
+	return botReplayVersion[bot] == 2;
+}
+
+void GetPlaybackSpeedName(int bot, char[] buffer, int maxlength)
+{
+	strcopy(buffer, maxlength, playbackSpeedNames[botSpeedIndex[bot]]);
+}
+
+void PlaybackCycleSpeed(int bot)
+{
+	botSpeedIndex[bot] = (botSpeedIndex[bot] + 1) % sizeof(playbackSpeeds);
+	botNextPlayTick[bot] = 0;
+}
+
 void PlaybackSkipForward(int bot)
 {
 	if (playbackTick[bot] + RoundToZero(RP_SKIP_TIME / GetTickInterval()) < playbackTickData[bot].Length)
@@ -414,7 +441,7 @@ void OnPlayerRunCmdPost_Playback(int client)
 		}
 		if (botReplayVersion[bot] == 2)
 		{
-			PlaybackVersion2Post(bot);
+			PlaybackVersion2Post(client, bot);
 		}
 		break;
 	}
@@ -652,6 +679,8 @@ static bool LoadFormatVersion1Replay(File file, int bot)
 	
 	playbackTick[bot] = 0;
 	inBreather[bot] = false;
+	botSpeedIndex[bot] = NORMAL_SPEED_INDEX;
+	botNextPlayTick[bot] = 0;
 	botDataLoaded[bot] = true;
 	
 	delete file;
@@ -868,6 +897,8 @@ static bool LoadFormatVersion2Replay(File file, int client, int bot)
 	
 	playbackTick[bot] = 0;
 	inBreather[bot] = false;
+	botSpeedIndex[bot] = NORMAL_SPEED_INDEX;
+	botNextPlayTick[bot] = 0;
 	botDataLoaded[bot] = true;
 	
 	delete file;
@@ -1090,26 +1121,33 @@ bool PlaybackVersion2(int client, int bot, int &buttons, float vel[3], float ang
 			return false;
 		}
 		
-		// Load in the next tick
-		playbackTickData[bot].GetArray(playbackTick[bot], currentTickData);
-		playbackTickData[bot].GetArray(IntMax(playbackTick[bot] - 1, 0), prevTickData);
-		
 		// Check if the replay is paused
 		if (botPlaybackPaused[bot])
 		{
 			return true;
 		}
 
-		// Play timer start/end sound, if necessary. Reset teleports
-		if (playbackTick[bot] == preAndPostRunTickCount && botReplayType[bot] == ReplayType_Run)
+		if (GetGameTickCount() < botNextPlayTick[bot])
 		{
-			GOKZ_EmitSoundToClientSpectators(client, gC_ModeStartSounds[GOKZ_GetCoreOption(client, Option_Mode)], _, "Timer Start");
-			botCurrentTeleport[bot] = 0;
+			MoveBotBetweenTicks(client, bot);
+			return true;
 		}
-		if (playbackTick[bot] == botTimeTicks[bot] + preAndPostRunTickCount && botReplayType[bot] == ReplayType_Run)
+
+		// Faster speeds skip recorded ticks, but never the last one, which ends the playback.
+		int ticksToPlay = RoundToFloor(playbackSpeeds[botSpeedIndex[bot]]);
+		for (int i = 1; i < ticksToPlay && playbackTick[bot] < size - 2; i++)
 		{
-			GOKZ_EmitSoundToClientSpectators(client, gC_ModeEndSounds[GOKZ_GetCoreOption(client, Option_Mode)], _, "Timer End");
+			playbackTickData[bot].GetArray(playbackTick[bot], currentTickData);
+			PlayTickEvents(client, bot, currentTickData);
+			playbackTick[bot]++;
 		}
+
+		// Load in the next tick
+		playbackTickData[bot].GetArray(playbackTick[bot], currentTickData);
+		playbackTickData[bot].GetArray(IntMax(playbackTick[bot] - 1, 0), prevTickData);
+
+		PlayTickEvents(client, bot, currentTickData);
+
 		// We use the previous position/velocity data to recreate sounds accurately.
 		// This might not be necessary as we already did do this after the move of last tick,
 		// but we do it again just in case the values don't match up somehow (eg. collision with moving objects?)
@@ -1202,26 +1240,13 @@ bool PlaybackVersion2(int client, int bot, int &buttons, float vel[3], float ang
 				if ((beforePrevTickData.flags & RP_MOVETYPE_MASK) != view_as<int>(MOVETYPE_LADDER))
 				{
 					float curtime = float(GetEntProp(client, Prop_Send, "m_nTickBase")) * GetTickInterval();
-					SetEntPropFloat(client, Prop_Data, "m_ignoreLadderJumpTime", curtime + 0.2 - GetTickInterval());
+					SetEntPropFloat(client, Prop_Data, "m_ignoreLadderJumpTime", curtime + 0.2 / playbackSpeeds[botSpeedIndex[bot]] - GetTickInterval());
 				}
 			}
 		}
 		else
 		{
 			Movement_SetMovetype(client, MOVETYPE_NOCLIP);
-		}
-		// Set some variables
-		if (currentTickData.flags & RP_TELEPORT_TICK)
-		{
-			botJustTeleported[bot] = true;
-			botCurrentTeleport[bot]++;
-		}
-
-		if (currentTickData.flags & RP_TAKEOFF_TICK)
-		{
-			hitPerf[bot] = currentTickData.flags & RP_HIT_PERF > 0;
-			botIsTakeoff[bot] = true;
-			botTakeoffSpeed[bot] = GetVectorHorizontalLength(currentTickData.velocity);
 		}
 
 		if ((currentTickData.flags & RP_SECONDARY_EQUIPPED) && !IsCurrentWeaponSecondary(client))
@@ -1285,6 +1310,62 @@ bool PlaybackVersion2(int client, int bot, int &buttons, float vel[3], float ang
 	return false;
 }
 
+// Plays what happens on a recorded tick besides movement, for skipped ticks too.
+static void PlayTickEvents(int client, int bot, const ReplayTickData tickData)
+{
+	// Play timer start/end sound, if necessary. Reset teleports
+	if (playbackTick[bot] == preAndPostRunTickCount && botReplayType[bot] == ReplayType_Run)
+	{
+		GOKZ_EmitSoundToClientSpectators(client, gC_ModeStartSounds[GOKZ_GetCoreOption(client, Option_Mode)], _, "Timer Start");
+		botCurrentTeleport[bot] = 0;
+	}
+	if (playbackTick[bot] == botTimeTicks[bot] + preAndPostRunTickCount && botReplayType[bot] == ReplayType_Run)
+	{
+		GOKZ_EmitSoundToClientSpectators(client, gC_ModeEndSounds[GOKZ_GetCoreOption(client, Option_Mode)], _, "Timer End");
+	}
+
+	if (tickData.flags & RP_TELEPORT_TICK)
+	{
+		botJustTeleported[bot] = true;
+		botCurrentTeleport[bot]++;
+	}
+
+	if (tickData.flags & RP_TAKEOFF_TICK)
+	{
+		hitPerf[bot] = tickData.flags & RP_HIT_PERF > 0;
+		botIsTakeoff[bot] = true;
+		botTakeoffSpeed[bot] = GetVectorHorizontalLength(tickData.velocity);
+	}
+}
+
+// Moves a bot in slow motion part of the way from the last played tick to the next one.
+static void MoveBotBetweenTicks(int client, int bot)
+{
+	ReplayTickData lastTickData;
+	ReplayTickData nextTickData;
+	playbackTickData[bot].GetArray(playbackTick[bot] - 1, lastTickData);
+	playbackTickData[bot].GetArray(playbackTick[bot], nextTickData);
+
+	if (nextTickData.flags & RP_TELEPORT_TICK || GetVectorDistance(lastTickData.origin, nextTickData.origin) > MAX_BLEND_DISTANCE)
+	{
+		return;
+	}
+
+	float fraction = 1.0 - (botNextPlayTick[bot] - GetGameTickCount()) * playbackSpeeds[botSpeedIndex[bot]];
+	float origin[3], angles[3];
+	for (int i = 0; i < 3; i++)
+	{
+		origin[i] = lastTickData.origin[i] + (nextTickData.origin[i] - lastTickData.origin[i]) * fraction;
+		angles[i] = lastTickData.angles[i] + CalcDeltaAngle(lastTickData.angles[i], nextTickData.angles[i]) * fraction;
+	}
+
+	SetEntPropVector(client, Prop_Data, "m_vecAbsOrigin", origin);
+	SetEntPropVector(client, Prop_Data, "m_vecOrigin", origin);
+	SetEntPropVector(client, Prop_Data, "v_angle", angles);
+	SetEntPropFloat(client, Prop_Send, "m_angEyeAngles[0]", angles[0]);
+	SetEntPropFloat(client, Prop_Send, "m_angEyeAngles[1]", angles[1]);
+}
+
 // The engine drops a LADDER player to WALK when a probe along minus their ladder normal misses,
 // and nothing sets the normal for a bot that is put on a ladder instead of grabbing it.
 static void SetBotLadderNormal(int client, const float origin[3])
@@ -1328,7 +1409,7 @@ static void SetBotLadderNormal(int client, const float origin[3])
 	}
 }
 
-void PlaybackVersion2Post(int bot)
+void PlaybackVersion2Post(int client, int bot)
 {
 	if (botPlaybackPaused[bot])
 	{
@@ -1337,6 +1418,16 @@ void PlaybackVersion2Post(int bot)
 	int size = playbackTickData[bot].Length;
 	if (playbackTick[bot] != 0 && playbackTick[bot] != (size - 1))
 	{
+		// Clients only smooth movement between increasing simulation times. A cancelled command doesn't set one,
+		// and a bot's own clock, which its moves set it from, falls behind in slow motion.
+		SetEntPropFloat(client, Prop_Data, "m_flSimulationTime", GetGameTickCount() * GetTickInterval());
+		ChangeEdictState(client);
+
+		if (GetGameTickCount() < botNextPlayTick[bot])
+		{
+			return;
+		}
+
 		ReplayTickData currentTickData;
 		playbackTickData[bot].GetArray(playbackTick[bot], currentTickData);
 
@@ -1349,6 +1440,7 @@ void PlaybackVersion2Post(int bot)
 
 		botSpeed[bot] = GetVectorHorizontalLength(currentTickData.velocity);
 		playbackTick[bot]++;
+		botNextPlayTick[bot] = GetGameTickCount() + IntMax(RoundToFloor(1.0 / playbackSpeeds[botSpeedIndex[bot]]), 1);
 	}
 }
 
@@ -1611,6 +1703,7 @@ static void PlaybackSkipToTick(int bot, int tick)
 
 	Movement_SetMovetype(botClient[bot], MOVETYPE_NOCLIP);
 	playbackTick[bot] = tick;
+	botNextPlayTick[bot] = 0;
 }
 
 static bool IsCurrentWeaponSecondary(int client)

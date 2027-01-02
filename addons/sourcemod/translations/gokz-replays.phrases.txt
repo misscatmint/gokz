@@ -127,6 +127,11 @@
 	{
 		"en"		"Back to bot"
 	}
+	"Replay Controls - Speed"
+	{
+		"#format"	"{1:s}"
+		"en"		"Speed - {1}x"
+	}
 	"Replay Controls - Exit"
 	{
 		"en"		"Exit"

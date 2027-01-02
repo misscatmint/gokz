@@ -11,6 +11,10 @@
 #define ITEM_INFO_REWIND "rewind"
 #define ITEM_INFO_FREECAM "freecam"
 #define ITEM_INFO_BACK_TO_BOT "backtobot"
+#define ITEM_INFO_SPEED "speed"
+
+// SourceMod's default menu select sound, which this menu turns off for its other items.
+#define OPTION_CHANGE_SOUND "buttons/button14.wav"
 
 static int controllingUserId[RP_MAX_BOTS];
 static int botTeleports[RP_MAX_BOTS];
@@ -178,6 +182,14 @@ void ShowReplayControlMenu(int client, int bot)
 		menu.AddItem(ITEM_INFO_FREECAM, text);
 	}
 	
+	if (PlaybackSpeedSupported(bot))
+	{
+		char speed[8];
+		GetPlaybackSpeedName(bot, speed, sizeof(speed));
+		FormatEx(text, sizeof(text), "%T", "Replay Controls - Speed", client, speed);
+		menu.AddItem(ITEM_INFO_SPEED, text);
+	}
+
 	menu.Display(client, MENU_TIME_FOREVER);
 
 	if (gB_GOKZHUD)
@@ -261,6 +273,11 @@ int MenuHandler_ReplayControls(Menu menu, MenuAction action, int param1, int par
 			else if (StrEqual(info, ITEM_INFO_BACK_TO_BOT, false))
 			{
 				SpectateBot(param1, bot);
+			}
+			else if (StrEqual(info, ITEM_INFO_SPEED, false))
+			{
+				PlaybackCycleSpeed(bot);
+				EmitSoundToClient(param1, OPTION_CHANGE_SOUND);
 			}
 			GOKZ_HUD_SetMenuShowing(param1, false);
 		}
