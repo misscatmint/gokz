@@ -254,11 +254,11 @@ void GetJumpBeamColour(KZPlayer targetPlayer, int colour[4])
 {
 	if (targetPlayer.Ducking)
 	{
-		colour =  { 255, 0, 0, 110 }; // Red
+		colour =  { 0, 31, 127, 255 }; // Dark blue
 	}
 	else
 	{
-		colour =  { 0, 255, 0, 110 }; // Green
+		colour =  { 255, 255, 64, 255 }; // Yellow
 	}
 }
 
