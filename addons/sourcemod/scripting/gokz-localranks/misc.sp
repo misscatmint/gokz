@@ -73,26 +73,53 @@ void AnnounceNewTime(
 	int rankPro, 
 	int maxRankPro)
 {
+	char name[MAX_NAME_LENGTH], map[64];
+	GetClientName(client, name, sizeof(name));
+	GetCurrentMapDisplayName(map, sizeof(map));
+
+	if (teleportsUsed == 0)
+	{
+		BroadcastTime("", name, map, course, mode, runTime, TimeType_Pro, firstTimePro, pbDiffPro, rankPro, maxRankPro);
+	}
+	else
+	{
+		BroadcastTime("", name, map, course, mode, runTime, TimeType_Nub, firstTime, pbDiff, rank, maxRank);
+	}
+}
+
+void BroadcastTime(
+	const char[] prefix,
+	const char[] name,
+	const char[] map,
+	int course,
+	int mode,
+	float runTime,
+	int timeType,
+	bool firstTime,
+	float pbDiff,
+	int rank,
+	int maxRank)
+{
 	// Main Course
 	if (course == 0)
 	{
 		// Main Course PRO Times
-		if (teleportsUsed == 0)
+		if (timeType == TimeType_Pro)
 		{
-			if (firstTimePro)
+			if (firstTime)
 			{
-				GOKZ_PrintToChatAll(true, "%t", "New Time - First Time (PRO)", 
-					client, GOKZ_FormatTime(runTime), rankPro, maxRankPro, gC_ModeNamesShort[mode]);
+				GOKZ_PrintToChatAll(prefix[0] == '\0', "%s%t", prefix, "New Time - First Time (PRO)",
+					name, GOKZ_FormatTime(runTime), rank, maxRank, gC_ModeNamesShort[mode], map);
 			}
-			else if (pbDiffPro < 0)
+			else if (pbDiff < 0)
 			{
-				GOKZ_PrintToChatAll(true, "%t", "New Time - Beat PB (PRO)", 
-					client, GOKZ_FormatTime(runTime), GOKZ_FormatTime(FloatAbs(pbDiffPro)), rankPro, maxRankPro, gC_ModeNamesShort[mode]);
+				GOKZ_PrintToChatAll(prefix[0] == '\0', "%s%t", prefix, "New Time - Beat PB (PRO)",
+					name, GOKZ_FormatTime(runTime), GOKZ_FormatTime(FloatAbs(pbDiff)), rank, maxRank, gC_ModeNamesShort[mode], map);
 			}
 			else
 			{
-				GOKZ_PrintToChatAll(true, "%t", "New Time - Miss PB (PRO)", 
-					client, GOKZ_FormatTime(runTime), GOKZ_FormatTime(pbDiffPro), rankPro, maxRankPro, gC_ModeNamesShort[mode]);
+				GOKZ_PrintToChatAll(prefix[0] == '\0', "%s%t", prefix, "New Time - Miss PB (PRO)",
+					name, GOKZ_FormatTime(runTime), GOKZ_FormatTime(pbDiff), rank, maxRank, gC_ModeNamesShort[mode], map);
 			}
 		}
 		// Main Course NUB Times
@@ -100,18 +127,18 @@ void AnnounceNewTime(
 		{
 			if (firstTime)
 			{
-				GOKZ_PrintToChatAll(true, "%t", "New Time - First Time", 
-					client, GOKZ_FormatTime(runTime), rank, maxRank, gC_ModeNamesShort[mode]);
+				GOKZ_PrintToChatAll(prefix[0] == '\0', "%s%t", prefix, "New Time - First Time",
+					name, GOKZ_FormatTime(runTime), rank, maxRank, gC_ModeNamesShort[mode], map);
 			}
 			else if (pbDiff < 0)
 			{
-				GOKZ_PrintToChatAll(true, "%t", "New Time - Beat PB", 
-					client, GOKZ_FormatTime(runTime), GOKZ_FormatTime(FloatAbs(pbDiff)), rank, maxRank, gC_ModeNamesShort[mode]);
+				GOKZ_PrintToChatAll(prefix[0] == '\0', "%s%t", prefix, "New Time - Beat PB",
+					name, GOKZ_FormatTime(runTime), GOKZ_FormatTime(FloatAbs(pbDiff)), rank, maxRank, gC_ModeNamesShort[mode], map);
 			}
 			else
 			{
-				GOKZ_PrintToChatAll(true, "%t", "New Time - Miss PB", 
-					client, GOKZ_FormatTime(runTime), GOKZ_FormatTime(pbDiff), rank, maxRank, gC_ModeNamesShort[mode]);
+				GOKZ_PrintToChatAll(prefix[0] == '\0', "%s%t", prefix, "New Time - Miss PB",
+					name, GOKZ_FormatTime(runTime), GOKZ_FormatTime(pbDiff), rank, maxRank, gC_ModeNamesShort[mode], map);
 			}
 		}
 	}
@@ -119,22 +146,22 @@ void AnnounceNewTime(
 	else
 	{
 		// Bonus Course PRO Times
-		if (teleportsUsed == 0)
+		if (timeType == TimeType_Pro)
 		{
-			if (firstTimePro)
+			if (firstTime)
 			{
-				GOKZ_PrintToChatAll(true, "%t", "New Bonus Time - First Time (PRO)", 
-					client, course, GOKZ_FormatTime(runTime), rankPro, maxRankPro, gC_ModeNamesShort[mode]);
+				GOKZ_PrintToChatAll(prefix[0] == '\0', "%s%t", prefix, "New Bonus Time - First Time (PRO)",
+					name, course, GOKZ_FormatTime(runTime), rank, maxRank, gC_ModeNamesShort[mode], map);
 			}
-			else if (pbDiffPro < 0)
+			else if (pbDiff < 0)
 			{
-				GOKZ_PrintToChatAll(true, "%t", "New Bonus Time - Beat PB (PRO)", 
-					client, course, GOKZ_FormatTime(runTime), GOKZ_FormatTime(FloatAbs(pbDiffPro)), rankPro, maxRankPro, gC_ModeNamesShort[mode]);
+				GOKZ_PrintToChatAll(prefix[0] == '\0', "%s%t", prefix, "New Bonus Time - Beat PB (PRO)",
+					name, course, GOKZ_FormatTime(runTime), GOKZ_FormatTime(FloatAbs(pbDiff)), rank, maxRank, gC_ModeNamesShort[mode], map);
 			}
 			else
 			{
-				GOKZ_PrintToChatAll(true, "%t", "New Bonus Time - Miss PB (PRO)", 
-					client, course, GOKZ_FormatTime(runTime), GOKZ_FormatTime(pbDiffPro), rankPro, maxRankPro, gC_ModeNamesShort[mode]);
+				GOKZ_PrintToChatAll(prefix[0] == '\0', "%s%t", prefix, "New Bonus Time - Miss PB (PRO)",
+					name, course, GOKZ_FormatTime(runTime), GOKZ_FormatTime(pbDiff), rank, maxRank, gC_ModeNamesShort[mode], map);
 			}
 		}
 		// Bonus Course NUB Times
@@ -142,18 +169,18 @@ void AnnounceNewTime(
 		{
 			if (firstTime)
 			{
-				GOKZ_PrintToChatAll(true, "%t", "New Bonus Time - First Time", 
-					client, course, GOKZ_FormatTime(runTime), rank, maxRank, gC_ModeNamesShort[mode]);
+				GOKZ_PrintToChatAll(prefix[0] == '\0', "%s%t", prefix, "New Bonus Time - First Time",
+					name, course, GOKZ_FormatTime(runTime), rank, maxRank, gC_ModeNamesShort[mode], map);
 			}
 			else if (pbDiff < 0)
 			{
-				GOKZ_PrintToChatAll(true, "%t", "New Bonus Time - Beat PB", 
-					client, course, GOKZ_FormatTime(runTime), GOKZ_FormatTime(FloatAbs(pbDiff)), rank, maxRank, gC_ModeNamesShort[mode]);
+				GOKZ_PrintToChatAll(prefix[0] == '\0', "%s%t", prefix, "New Bonus Time - Beat PB",
+					name, course, GOKZ_FormatTime(runTime), GOKZ_FormatTime(FloatAbs(pbDiff)), rank, maxRank, gC_ModeNamesShort[mode], map);
 			}
 			else
 			{
-				GOKZ_PrintToChatAll(true, "%t", "New Bonus Time - Miss PB", 
-					client, course, GOKZ_FormatTime(runTime), GOKZ_FormatTime(pbDiff), rank, maxRank, gC_ModeNamesShort[mode]);
+				GOKZ_PrintToChatAll(prefix[0] == '\0', "%s%t", prefix, "New Bonus Time - Miss PB",
+					name, course, GOKZ_FormatTime(runTime), GOKZ_FormatTime(pbDiff), rank, maxRank, gC_ModeNamesShort[mode], map);
 			}
 		}
 	}
@@ -161,21 +188,29 @@ void AnnounceNewTime(
 
 void AnnounceNewRecord(int client, int course, int mode, int recordType)
 {
+	char name[MAX_NAME_LENGTH], map[64];
+	GetClientName(client, name, sizeof(name));
+	GetCurrentMapDisplayName(map, sizeof(map));
+	BroadcastRecord("", name, map, course, mode, recordType);
+}
+
+void BroadcastRecord(const char[] prefix, const char[] name, const char[] map, int course, int mode, int recordType)
+{
 	if (course == 0)
 	{
 		switch (recordType)
 		{
 			case RecordType_Nub:
 			{
-				GOKZ_PrintToChatAll(true, "%t", "New Record (NUB)", client, gC_ModeNamesShort[mode]);
+				GOKZ_PrintToChatAll(prefix[0] == '\0', "%s%t", prefix, "New Record (NUB)", name, gC_ModeNamesShort[mode], map);
 			}
 			case RecordType_Pro:
 			{
-				GOKZ_PrintToChatAll(true, "%t", "New Record (PRO)", client, gC_ModeNamesShort[mode]);
+				GOKZ_PrintToChatAll(prefix[0] == '\0', "%s%t", prefix, "New Record (PRO)", name, gC_ModeNamesShort[mode], map);
 			}
 			case RecordType_NubAndPro:
 			{
-				GOKZ_PrintToChatAll(true, "%t", "New Record (NUB and PRO)", client, gC_ModeNamesShort[mode]);
+				GOKZ_PrintToChatAll(prefix[0] == '\0', "%s%t", prefix, "New Record (NUB and PRO)", name, gC_ModeNamesShort[mode], map);
 			}
 		}
 	}
@@ -185,15 +220,15 @@ void AnnounceNewRecord(int client, int course, int mode, int recordType)
 		{
 			case RecordType_Nub:
 			{
-				GOKZ_PrintToChatAll(true, "%t", "New Bonus Record (NUB)", client, course, gC_ModeNamesShort[mode]);
+				GOKZ_PrintToChatAll(prefix[0] == '\0', "%s%t", prefix, "New Bonus Record (NUB)", name, course, gC_ModeNamesShort[mode], map);
 			}
 			case RecordType_Pro:
 			{
-				GOKZ_PrintToChatAll(true, "%t", "New Bonus Record (PRO)", client, course, gC_ModeNamesShort[mode]);
+				GOKZ_PrintToChatAll(prefix[0] == '\0', "%s%t", prefix, "New Bonus Record (PRO)", name, course, gC_ModeNamesShort[mode], map);
 			}
 			case RecordType_NubAndPro:
 			{
-				GOKZ_PrintToChatAll(true, "%t", "New Bonus Record (NUB and PRO)", client, course, course, gC_ModeNamesShort[mode]);
+				GOKZ_PrintToChatAll(prefix[0] == '\0', "%s%t", prefix, "New Bonus Record (NUB and PRO)", name, course, course, gC_ModeNamesShort[mode], map);
 			}
 		}
 	}
