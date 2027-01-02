@@ -37,6 +37,31 @@
 		"chi"		"{darkred}你观察的玩家不再是存活状态."
 		"ru"		"{darkred}Указанный вами игрок не живой."
 	}
+	"Freecam Spawn Failure (Not in Freecam)"
+	{
+		"en"		"{darkred}You can only do this in freecam."
+	}
+	"Freecam Spawn Failure (No Room)"
+	{
+		"en"		"{darkred}There isn't enough room to spawn here."
+	}
+	"Timer Stopped (Freecam Spawn)"
+	{
+		"en"		"{darkred}Your timer has stopped because you spawned from freecam."
+	}
+	"Option - Freecam Teleports - Enable"
+	{
+		"en"		"{grey}Teleports now work in freecam."
+	}
+	"Option - Freecam Teleports - Disable"
+	{
+		"en"		"{grey}Teleports no longer work in freecam."
+	}
+	"Option - Freecam Speed"
+	{
+		"#format"	"{1:s}"
+		"en"		"{grey}Your freecam speed is now {default}{1}{grey}."
+	}
 
 
 	// =====[ SPEC MENU ]=====
@@ -45,5 +70,24 @@
 		"en"		"Spectate Player"
 		"chi"		"观察玩家"
 		"ru"		"Наблюдать за игроком"
+	}
+
+
+	// =====[ FREECAM MENU ]=====
+	"Freecam Menu - Title"
+	{
+		"en"		"Freecam"
+	}
+	"Freecam Menu - Spawn Here"
+	{
+		"en"		"Spawn here"
+	}
+	"Freecam Menu - Teleports"
+	{
+		"en"		"Teleports"
+	}
+	"Freecam Menu - Speed"
+	{
+		"en"		"Speed"
 	}
 }
