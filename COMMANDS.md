@@ -85,6 +85,7 @@
  * `!specs`/`!speclist` - List currently spectating players in chat.
  * `!spectp` - Toggle whether teleports work in freecam.
  * `!checkpoint`/`!gocheck`/`!prev`/`!next`/`!undo` - In freecam, these use separate checkpoints for the camera.
+ * `!start`/`!main`/`!m`/`!bonus`/`!b`/`!end` - In freecam, these only move the camera.
 
 ### gokz-jumpstats
 

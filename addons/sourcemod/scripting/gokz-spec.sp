@@ -41,6 +41,7 @@ bool gB_OldInFreeLook[MAXPLAYERS + 1];
 float gF_OldEyePosition[MAXPLAYERS + 1][3];
 
 #include "gokz-spec/free_look_checkpoints.sp"
+#include "gokz-spec/free_look_courses.sp"
 
 
 
@@ -617,6 +618,12 @@ void RegisterCommands()
 	AddCommandListener(CommandFreeLookCheckpoint, "sm_prev");
 	AddCommandListener(CommandFreeLookCheckpoint, "sm_next");
 	AddCommandListener(CommandFreeLookCheckpoint, "sm_undo");
+	AddCommandListener(CommandFreeLookStart, "sm_start");
+	AddCommandListener(CommandFreeLookMain, "sm_main");
+	AddCommandListener(CommandFreeLookMain, "sm_m");
+	AddCommandListener(CommandFreeLookBonus, "sm_bonus");
+	AddCommandListener(CommandFreeLookBonus, "sm_b");
+	AddCommandListener(CommandFreeLookEnd, "sm_end");
 	AddCommandListener(CommandSpecMode, "spec_mode");
 	AddCommandListener(CommandSpecPlayer, "spec_player");
 	AddCommandListener(CommandSpecNext, "spec_next");
