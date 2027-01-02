@@ -1,0 +1,12 @@
+"Phrases"
+{
+	// =====[ CHAT MESSAGES ]=====
+	"No LJ Room Found"
+	{
+		"en"		"{grey}The LJ room was not found."
+	}
+	"Timer Stopped (LJ Room)"
+	{
+		"en"		"{darkred}Your timer has stopped because you used !lj."
+	}
+}
