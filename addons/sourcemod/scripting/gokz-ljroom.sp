@@ -4,6 +4,7 @@
 #include <sdktools>
 
 #include <gokz/core>
+#include <gokz/srs>
 
 #pragma newdecls required
 #pragma semicolon 1
@@ -15,7 +16,7 @@ public Plugin myinfo =
 	name = "GOKZ LJ Room",
 	author = "catmint",
 	description = "Allows players to teleport to the map's LJ room",
-	version = GOKZ_VERSION,
+	version = GOKZ_SRS_VERSION,
 	url = GOKZ_SOURCE_URL
 };
 
