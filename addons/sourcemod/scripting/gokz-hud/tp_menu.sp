@@ -14,6 +14,9 @@
 #define ITEM_INFO_UNDO "undo"
 #define ITEM_INFO_PAUSE "pause"
 #define ITEM_INFO_START "start"
+#define ITEM_INFO_NOCLIP_SPEED "ncspeed"
+#define ITEM_INFO_NOCLIP_TRIGGERS "nctriggers"
+#define MENU_SELECT_SOUND "buttons/button14.wav" // SourceMod precaches this for its own menus
 
 static bool oldCanMakeCP[MAXPLAYERS + 1];
 static bool oldCanTP[MAXPLAYERS + 1];
@@ -22,6 +25,8 @@ static bool oldCanNextCP[MAXPLAYERS + 1];
 static bool oldCanUndoTP[MAXPLAYERS + 1];
 static bool oldCanPause[MAXPLAYERS + 1];
 static bool oldCanResume[MAXPLAYERS + 1];
+static bool oldNoclipping[MAXPLAYERS + 1];
+static bool oldTriggersEnabled[MAXPLAYERS + 1];
 static bool forceRefresh[MAXPLAYERS + 1];
 
 // =====[ EVENTS ]=====
@@ -88,6 +93,16 @@ public int MenuHandler_TPMenu(Menu menu, MenuAction action, int param1, int para
 		{
 			GOKZ_TeleportToStart(param1);
 		}
+		else if (StrEqual(info, ITEM_INFO_NOCLIP_SPEED, false))
+		{
+			EmitSoundToClient(param1, MENU_SELECT_SOUND);
+			CycleNoclipSpeed(param1);
+		}
+		else if (StrEqual(info, ITEM_INFO_NOCLIP_TRIGGERS, false))
+		{
+			EmitSoundToClient(param1, MENU_SELECT_SOUND);
+			ToggleNoclipTriggers(param1);
+		}
 		
 		// Menu closes when player selects something, so...
 		gB_MenuShowing[param1] = false;
@@ -126,6 +141,7 @@ static void UpdateTPMenu(int client, HUDInfo info)
 		return;
 	}
 	
+	bool triggersEnabled = GetNoclipTriggersEnabled(client);
 	bool force = forceRefresh[client]
 		|| player.CanMakeCheckpoint != oldCanMakeCP[client]
 		|| player.CanTeleportToCheckpoint != oldCanTP[client]
@@ -133,7 +149,9 @@ static void UpdateTPMenu(int client, HUDInfo info)
 		|| player.CanNextCheckpoint != oldCanNextCP[client]
 		|| player.CanUndoTeleport != oldCanUndoTP[client]
 		|| player.CanPause != oldCanPause[client]
-		|| player.CanResume != oldCanResume[client];
+		|| player.CanResume != oldCanResume[client]
+		|| player.Noclipping != oldNoclipping[client]
+		|| player.Noclipping && triggersEnabled != oldTriggersEnabled[client];
 
 	
 	if (player.Alive)
@@ -174,6 +192,8 @@ static void UpdateTPMenu(int client, HUDInfo info)
 	oldCanUndoTP[client] = player.CanUndoTeleport;
 	oldCanPause[client] = player.CanPause;
 	oldCanResume[client] = player.CanResume;
+	oldNoclipping[client] = player.Noclipping;
+	oldTriggersEnabled[client] = triggersEnabled;
 	forceRefresh[client] = false;
 }
 
@@ -270,6 +290,12 @@ static void TPMenuAddItems(KZPlayer player, Menu menu)
 			TPMenuAddItemPause(player, menu);
 			TPMenuAddItemStart(player, menu);
 		}
+	}
+
+	if (player.Noclipping)
+	{
+		TPMenuAddItemNoclipSpeed(player, menu);
+		TPMenuAddItemNoclipTriggers(player, menu);
 	}
 }
 
@@ -415,16 +441,37 @@ static void TPMenuAddItemStart(KZPlayer player, Menu menu)
 	if (player.StartPositionType == StartPositionType_Spawn)
 	{
 		FormatEx(display, sizeof(display), "%T", "TP Menu - Respawn", player.ID);
-		menu.AddItem(ITEM_INFO_START, display, ITEMDRAW_DEFAULT);
 	}
 	else if (player.TimerRunning)
 	{
 		FormatEx(display, sizeof(display), "%T", "TP Menu - Restart", player.ID);
-		menu.AddItem(ITEM_INFO_START, display, ITEMDRAW_DEFAULT);
 	}
 	else
 	{
 		FormatEx(display, sizeof(display), "%T", "TP Menu - Start", player.ID);
-		menu.AddItem(ITEM_INFO_START, display, ITEMDRAW_DEFAULT);
 	}
+
+	// An empty item would take up a number, so the blank line before the noclip settings is part of this one.
+	if (player.Noclipping)
+	{
+		StrCat(display, sizeof(display), "\n ");
+	}
+	menu.AddItem(ITEM_INFO_START, display, ITEMDRAW_DEFAULT);
+}
+
+static void TPMenuAddItemNoclipSpeed(KZPlayer player, Menu menu)
+{
+	char display[64], speed[8];
+	GetNoclipSpeedName(player.ID, speed, sizeof(speed));
+	FormatEx(display, sizeof(display), "%T - %s", "TP Menu - Noclip Speed", player.ID, speed);
+	menu.AddItem(ITEM_INFO_NOCLIP_SPEED, display);
+}
+
+static void TPMenuAddItemNoclipTriggers(KZPlayer player, Menu menu)
+{
+	char display[64];
+	FormatEx(display, sizeof(display), "%T - %T",
+		"TP Menu - Noclip Triggers", player.ID,
+		GetNoclipTriggersEnabled(player.ID) ? "Options Menu - Enabled" : "Options Menu - Disabled", player.ID);
+	menu.AddItem(ITEM_INFO_NOCLIP_TRIGGERS, display);
 }
