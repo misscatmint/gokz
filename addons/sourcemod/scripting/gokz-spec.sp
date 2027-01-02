@@ -24,6 +24,8 @@ public Plugin myinfo =
 };
 
 
+static int gI_HeldWeaponSlot[MAXPLAYERS + 1];
+
 #define FREE_LOOK_MAX_MOVE 128.0 // Moving farther than this in one command means the camera was teleported
 #define STANDING_EYE_HEIGHT 64.0
 #define SF_TRIGGER_ALLOW_CLIENTS 0x01
@@ -111,6 +113,7 @@ public void OnLibraryRemoved(const char[] name)
 
 public void OnClientPutInServer(int client)
 {
+	gI_HeldWeaponSlot[client] = -1;
 	gB_FreeLookMenuShowing[client] = false;
 	gB_OldInFreeLook[client] = false;
 	OnClientPutInServer_FreeLookCheckpoints(client);
@@ -135,6 +138,11 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 
 public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float vel[3], const float angles[3], int weapon, int subtype, int cmdnum, int tickcount, int seed, const int mouse[2])
 {
+	if (IsPlayerAlive(client))
+	{
+		gI_HeldWeaponSlot[client] = GetActiveWeaponSlot(client);
+	}
+
 	OnPlayerRunCmdPost_FreeLookSpeed();
 	if (IsFakeClient(client))
 	{
@@ -166,6 +174,39 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 	{
 		UpdateFreeLookMenu(client);
 	}
+}
+
+public void GOKZ_OnJoinTeam(int client, int team)
+{
+	// Joining a team respawns the player with new weapons, so select the held one again by its slot
+	if (team == CS_TEAM_SPECTATOR || IsFakeClient(client) || gI_HeldWeaponSlot[client] == -1)
+	{
+		return;
+	}
+	int weapon = GetPlayerWeaponSlot(client, gI_HeldWeaponSlot[client]);
+	if (weapon != -1)
+	{
+		char classname[64];
+		GetEntityClassname(weapon, classname, sizeof(classname));
+		FakeClientCommand(client, "use %s", classname);
+	}
+}
+
+static int GetActiveWeaponSlot(int client)
+{
+	int activeWeapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+	if (activeWeapon == -1)
+	{
+		return -1;
+	}
+	for (int slot = CS_SLOT_PRIMARY; slot <= CS_SLOT_C4; slot++)
+	{
+		if (GetPlayerWeaponSlot(client, slot) == activeWeapon)
+		{
+			return slot;
+		}
+	}
+	return -1;
 }
 
 public void GOKZ_OnOptionsMenuReady(TopMenu topMenu)
