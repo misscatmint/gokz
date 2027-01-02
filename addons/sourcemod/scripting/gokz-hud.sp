@@ -38,6 +38,7 @@ int gI_DynamicMenu[MAXPLAYERS + 1];
 #include "gokz-hud/hide_weapon.sp"
 #include "gokz-hud/info_panel.sp"
 #include "gokz-hud/menu.sp"
+#include "gokz-hud/noclip.sp"
 #include "gokz-hud/options.sp"
 #include "gokz-hud/options_menu.sp"
 #include "gokz-hud/racing_text.sp"
@@ -64,6 +65,7 @@ public void OnPluginStart()
 	RegisterCommands();
 	
 	UpdateSpecList();
+	OnPluginStart_Noclip();
 	OnPluginStart_RacingText();
 	OnPluginStart_SpeedText();
 	OnPluginStart_TimerText();
@@ -117,6 +119,7 @@ public void OnClientDisconnect(int client)
 public void OnClientPutInServer(int client)
 {
 	SDKHook(client, SDKHook_PostThinkPost, OnPlayerPostThinkPost);
+	OnClientPutInServer_Noclip(client);
 }
 
 public void OnPlayerPostThinkPost(int client)
@@ -125,8 +128,15 @@ public void OnPlayerPostThinkPost(int client)
 	gB_JBTakeoff[client] = (gB_JBTakeoff[client] && !player.OnGround && !player.OnLadder && !player.Noclipping) || Movement_GetJumpbugged(client);
 }
 
+public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon, int &subtype, int &cmdnum, int &tickcount, int &seed, int mouse[2])
+{
+	OnPlayerRunCmd_Noclip(client);
+	return Plugin_Continue;
+}
+
 public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float vel[3], const float angles[3], int weapon, int subtype, int cmdnum, int tickcount, int seed, const int mouse[2])
 {
+	OnPlayerRunCmdPost_Noclip(client);
 	if (!IsValidClient(client))
 	{
 		return;
@@ -237,6 +247,7 @@ public void GOKZ_OnStartPositionSet_Post(int client, StartPositionType type, con
 
 public void GOKZ_OnOptionChanged(int client, const char[] option, any newValue)
 {
+	OnOptionChanged_Noclip(client, option);
 	any hudOption;
 	if (GOKZ_HUD_IsHUDOption(option, hudOption))
 	{
@@ -281,6 +292,7 @@ public void GOKZ_OnOptionsMenuCreated(TopMenu topMenu)
 public void GOKZ_OnOptionsMenuReady(TopMenu topMenu)
 {
 	OnOptionsMenuReady_Options();
+	OnOptionsMenuReady_Noclip();
 	OnOptionsMenuReady_OptionsMenu(topMenu);
 }
 

@@ -125,6 +125,11 @@
 	{
 		"en"		"{grey}Spectator list now displays in the teleport menu."
 	}
+	"Option - Noclip Speed"
+	{
+		"#format"	"{1:s}"
+		"en"		"{grey}Your noclip speed is now {default}{1}{grey}."
+	}
 
 	// =====[ INFO PANEL ]=====
 	"Info Panel Text - Time"
@@ -237,6 +242,16 @@
 		"#format"	"{1:d}"
 		"en"		"Teleports: {1}"
 		"chi"		"传送: {1}"
+	}
+	"TP Menu - Noclip Speed"
+	{
+		"en"		"Speed"
+		"chi"		"速度"
+		"ru"		"Скорость"
+	}
+	"TP Menu - Noclip Triggers"
+	{
+		"en"		"Triggers"
 	}
 
 
