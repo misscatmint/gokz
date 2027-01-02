@@ -29,6 +29,10 @@ void Call_OnTakeoff(int client, int jumpType)
 
 void Call_OnLanding(Jump jump)
 {
+	if (IsFakeClient(jump.jumper))
+	{
+		return;
+	}
 	Call_StartForward(H_OnLanding);
 	Call_PushArray(jump, sizeof(jump));
 	Call_Finish();
@@ -43,6 +47,10 @@ void Call_OnJumpInvalidated(int client)
 
 void Call_OnFailstat(Jump jump)
 {
+	if (IsFakeClient(jump.jumper))
+	{
+		return;
+	}
 	Call_StartForward(H_OnFailstat);
 	Call_PushArray(jump, sizeof(jump));
 	Call_Finish();
@@ -50,6 +58,10 @@ void Call_OnFailstat(Jump jump)
 
 void Call_OnJumpstatAlways(Jump jump)
 {
+	if (IsFakeClient(jump.jumper))
+	{
+		return;
+	}
 	Call_StartForward(H_OnJumpstatAlways);
 	Call_PushArray(jump, sizeof(jump));
 	Call_Finish();
@@ -57,6 +69,10 @@ void Call_OnJumpstatAlways(Jump jump)
 
 void Call_OnFailstatAlways(Jump jump)
 {
+	if (IsFakeClient(jump.jumper))
+	{
+		return;
+	}
 	Call_StartForward(H_OnFailstatAlways);
 	Call_PushArray(jump, sizeof(jump));
 	Call_Finish();
