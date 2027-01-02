@@ -37,6 +37,17 @@ public void OnPluginStart()
 	RegisterCommands();
 }
 
+public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon, int &subtype, int &cmdnum, int &tickcount, int &seed, int mouse[2])
+{
+	// A toggled crouch can't be turned off while spectating, as the crouch key opens the map overview.
+	// At this duck speed the client ignores the crouch too, and spawning resets it.
+	if (buttons & IN_DUCK && GetClientTeam(client) == CS_TEAM_SPECTATOR)
+	{
+		SetEntPropFloat(client, Prop_Send, "m_flDuckSpeed", 0.0);
+	}
+	return Plugin_Continue;
+}
+
 
 
 // =====[ SPEC MENU ]=====
