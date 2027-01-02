@@ -30,6 +30,7 @@ public Plugin myinfo =
 #define SF_TRIGGER_ALLOW_ALL 0x40
 #define MENU_SELECT_SOUND "buttons/button14.wav" // SourceMod precaches this for its own menus
 #define ITEM_INFO_RESUME "resume"
+#define ITEM_INFO_SPAWN "spawn"
 #define ITEM_INFO_TELEPORTS "teleports"
 #define ITEM_INFO_SPEED "speed"
 #define FREE_LOOK_TELEPORTS_OPTION_NAME "GOKZ - Freecam Teleports"
@@ -43,6 +44,7 @@ float gF_OldEyePosition[MAXPLAYERS + 1][3];
 
 #include "gokz-spec/free_look_checkpoints.sp"
 #include "gokz-spec/free_look_courses.sp"
+#include "gokz-spec/free_look_spawn.sp"
 #include "gokz-spec/free_look_speed.sp"
 
 
@@ -417,6 +419,10 @@ void DisplayFreeLookMenu(int client)
 	AddFreeLookMenuItem(client, menu, ITEM_INFO_RESUME, "TP Menu - Resume");
 
 	char display[64], speed[8];
+	// An empty item would take up a number, so the blank line before the settings is part of this one.
+	FormatEx(display, sizeof(display), "%T\n ", "Freecam Menu - Spawn Here", client);
+	menu.AddItem(ITEM_INFO_SPAWN, display);
+
 	GetFreeLookSpeedName(client, speed, sizeof(speed));
 	FormatEx(display, sizeof(display), "%T - %s", "Freecam Menu - Speed", client, speed);
 	menu.AddItem(ITEM_INFO_SPEED, display);
@@ -459,6 +465,10 @@ public int MenuHandler_FreeLook(Menu menu, MenuAction action, int param1, int pa
 		if (StrEqual(info, ITEM_INFO_RESUME))
 		{
 			GOKZ_RespawnPlayer(param1);
+		}
+		else if (StrEqual(info, ITEM_INFO_SPAWN))
+		{
+			SpawnAtCamera(param1);
 		}
 		else if (StrEqual(info, ITEM_INFO_TELEPORTS))
 		{
@@ -645,6 +655,7 @@ void RegisterCommands()
 	RegConsoleCmd("sm_speclist", CommandSpecs, "[KZ] List currently spectating players in chat.");
 	RegConsoleCmd("sm_spectp", CommandSpecTP, "[KZ] Toggle whether teleports work in freecam.");
 	RegConsoleCmd("sm_specspeed", CommandSpecSpeed, "[KZ] Change how fast you fly in freecam.");
+	RegConsoleCmd("sm_specspawn", CommandSpecSpawn, "[KZ] Spawn where the camera is in freecam.");
 	AddCommandListener(CommandFreeLookCheckpoint, "sm_checkpoint");
 	AddCommandListener(CommandFreeLookCheckpoint, "sm_gocheck");
 	AddCommandListener(CommandFreeLookCheckpoint, "sm_prev");
@@ -757,6 +768,12 @@ public Action CommandSpecTP(int client, int args)
 public Action CommandSpecSpeed(int client, int args)
 {
 	GOKZ_CycleOption(client, FREE_LOOK_SPEED_OPTION_NAME);
+	return Plugin_Handled;
+}
+
+public Action CommandSpecSpawn(int client, int args)
+{
+	SpawnAtCamera(client);
 	return Plugin_Handled;
 }
 

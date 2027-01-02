@@ -37,6 +37,18 @@
 		"chi"		"{darkred}你观察的玩家不再是存活状态."
 		"ru"		"{darkred}Указанный вами игрок не живой."
 	}
+	"Freecam Spawn Failure (Not in Freecam)"
+	{
+		"en"		"{darkred}You can only do this in freecam."
+	}
+	"Freecam Spawn Failure (No Room)"
+	{
+		"en"		"{darkred}There isn't enough room to spawn here."
+	}
+	"Timer Stopped (Freecam Spawn)"
+	{
+		"en"		"{darkred}Your timer has stopped because you spawned from freecam."
+	}
 	"Option - Freecam Teleports - Enable"
 	{
 		"en"		"{grey}Teleports now work in freecam."
@@ -65,6 +77,10 @@
 	"Freecam Menu - Title"
 	{
 		"en"		"Freecam"
+	}
+	"Freecam Menu - Spawn Here"
+	{
+		"en"		"Spawn here"
 	}
 	"Freecam Menu - Teleports"
 	{
