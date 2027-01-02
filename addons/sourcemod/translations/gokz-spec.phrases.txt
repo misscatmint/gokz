@@ -37,6 +37,14 @@
 		"chi"		"{darkred}你观察的玩家不再是存活状态."
 		"ru"		"{darkred}Указанный вами игрок не живой."
 	}
+	"Option - Freecam Teleports - Enable"
+	{
+		"en"		"{grey}Teleports now work in freecam."
+	}
+	"Option - Freecam Teleports - Disable"
+	{
+		"en"		"{grey}Teleports no longer work in freecam."
+	}
 
 
 	// =====[ SPEC MENU ]=====
@@ -45,5 +53,16 @@
 		"en"		"Spectate Player"
 		"chi"		"观察玩家"
 		"ru"		"Наблюдать за игроком"
+	}
+
+
+	// =====[ FREECAM MENU ]=====
+	"Freecam Menu - Title"
+	{
+		"en"		"Freecam"
+	}
+	"Freecam Menu - Teleports"
+	{
+		"en"		"Teleports"
 	}
 }
