@@ -27,6 +27,7 @@ public Plugin myinfo =
 
 float gF_OldOrigin[MAXPLAYERS + 1][3];
 bool gB_OldDucking[MAXPLAYERS + 1];
+float gF_OldSpeed[MAXPLAYERS + 1];
 float gF_BeamOffset[MAXPLAYERS + 1][3];
 bool gB_WaitingForOffset[MAXPLAYERS + 1];
 Cookie gH_BeamOffsetCookie;
@@ -129,6 +130,7 @@ void UpdateOldVariables(int client)
 	{
 		Movement_GetOrigin(client, gF_OldOrigin[client]);
 		gB_OldDucking[client] = Movement_GetDucking(client);
+		gF_OldSpeed[client] = Movement_GetSpeed(client);
 	}
 }
 
@@ -255,6 +257,14 @@ void GetJumpBeamColour(KZPlayer targetPlayer, int colour[4])
 	if (targetPlayer.Ducking)
 	{
 		colour =  { 0, 31, 127, 255 }; // Dark blue
+	}
+	else if (targetPlayer.Speed > gF_OldSpeed[targetPlayer.ID])
+	{
+		colour =  { 0, 255, 191, 255 }; // Mint
+	}
+	else if (targetPlayer.Speed < gF_OldSpeed[targetPlayer.ID])
+	{
+		colour =  { 255, 0, 255, 255 }; // Magenta
 	}
 	else
 	{
