@@ -259,23 +259,23 @@ void PlaybackCycleSpeed(int bot)
 	botNextPlayTick[bot] = 0;
 }
 
-void PlaybackSkipForward(int bot)
+void PlaybackSkipForward(int bot, int seconds)
 {
-	if (playbackTick[bot] + RoundToZero(RP_SKIP_TIME / GetTickInterval()) < playbackTickData[bot].Length)
+	if (playbackTick[bot] + RoundToZero(seconds / GetTickInterval()) < playbackTickData[bot].Length)
 	{
-		PlaybackSkipToTick(bot, playbackTick[bot] + RoundToZero(RP_SKIP_TIME / GetTickInterval()));
+		PlaybackSkipToTick(bot, playbackTick[bot] + RoundToZero(seconds / GetTickInterval()));
 	}
 }
 
-void PlaybackSkipBack(int bot)
+void PlaybackSkipBack(int bot, int seconds)
 {
-	if (playbackTick[bot] < RoundToZero(RP_SKIP_TIME / GetTickInterval()))
+	if (playbackTick[bot] < RoundToZero(seconds / GetTickInterval()))
 	{
 		PlaybackSkipToTick(bot, 0);
 	}
 	else
 	{
-		PlaybackSkipToTick(bot, playbackTick[bot] - RoundToZero(RP_SKIP_TIME / GetTickInterval()));
+		PlaybackSkipToTick(bot, playbackTick[bot] - RoundToZero(seconds / GetTickInterval()));
 	}
 }
 

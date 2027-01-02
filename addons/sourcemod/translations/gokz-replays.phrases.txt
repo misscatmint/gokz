@@ -107,15 +107,17 @@
 	}
 	"Replay Controls - Skip"
 	{
-		"en"		"Skip 10s"
-		"chi"		"前进 10 秒"
-		"ru"		"Пропустить 10с"
+		"#format"	"{1:s}"
+		"en"		"Skip {1}"
+		"chi"		"前进 {1}"
+		"ru"		"Пропустить {1}"
 	}
 	"Replay Controls - Rewind"
 	{
-		"en"		"Rewind 10s"
-		"chi"		"回退 10 秒"
-		"ru"		"Перемотать 10с"
+		"#format"	"{1:s}"
+		"en"		"Rewind {1}"
+		"chi"		"回退 {1}"
+		"ru"		"Перемотать {1}"
 	}
 	"Replay Controls - Freecam"
 	{
@@ -131,6 +133,11 @@
 	{
 		"#format"	"{1:s}"
 		"en"		"Speed - {1}x"
+	}
+	"Replay Controls - Skip Time"
+	{
+		"#format"	"{1:s}"
+		"en"		"Skip time - {1}"
 	}
 	"Replay Controls - Exit"
 	{

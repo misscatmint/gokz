@@ -202,6 +202,7 @@ public MRESReturn DHooks_OnFinishMove_Post(DHookParam hParams)
 public void OnClientPutInServer(int client)
 {
 	OnClientPutInServer_Playback(client);
+	OnClientPutInServer_ReplayControls(client);
 	OnClientPutInServer_Recording(client);
 	HookClientEvents(client);
 }
