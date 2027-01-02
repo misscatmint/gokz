@@ -19,6 +19,10 @@ public Plugin myinfo =
 };
 
 
+// Whether !spec @me put the client in free look, which the spectate keys then don't end
+bool gB_FreeLookLocked[MAXPLAYERS + 1];
+
+
 
 // =====[ PLUGIN EVENTS ]=====
 
@@ -35,6 +39,11 @@ public void OnPluginStart()
 	LoadTranslations("gokz-spec.phrases");
 	
 	RegisterCommands();
+}
+
+public void GOKZ_OnJoinTeam(int client, int team)
+{
+	gB_FreeLookLocked[client] = false;
 }
 
 
@@ -65,6 +74,7 @@ bool Spectate(int client)
 	}
 	
 	GOKZ_JoinTeam(client, CS_TEAM_SPECTATOR);
+	gB_FreeLookLocked[client] = false;
 
 	// Put player in free look mode and apply according movetype
 	SetEntProp(client, Prop_Send, "m_iObserverMode", 6);
@@ -98,6 +108,7 @@ bool SpectatePlayer(int client, int target, bool printMessage = true)
 	}
 	
 	GOKZ_JoinTeam(client, CS_TEAM_SPECTATOR);
+	gB_FreeLookLocked[client] = false;
 	SetEntProp(client, Prop_Send, "m_iObserverMode", 4);
 	SetEntPropEnt(client, Prop_Send, "m_hObserverTarget", target);
 	
@@ -107,6 +118,16 @@ bool SpectatePlayer(int client, int target, bool printMessage = true)
 bool CanSpectate(int client)
 {
 	return !IsPlayerAlive(client) || GOKZ_GetPaused(client) || GOKZ_GetCanPause(client);
+}
+
+bool IsFreeLookLocked(int client)
+{
+	// Other plugins can also make the client watch a player, such as a replay bot.
+	if (IsValidClient(client) && GetObserverMode(client) != ObsMode_Roaming)
+	{
+		gB_FreeLookLocked[client] = false;
+	}
+	return gB_FreeLookLocked[client];
 }
 
 // Returns whether the client is a spectator with no living players to watch.
@@ -216,11 +237,17 @@ void RegisterCommands()
 	RegConsoleCmd("sm_speclist", CommandSpecs, "[KZ] List currently spectating players in chat.");
 	AddCommandListener(CommandSpecMode, "spec_mode");
 	AddCommandListener(CommandSpecPlayer, "spec_player");
+	AddCommandListener(CommandSpecPlayer, "spec_next");
+	AddCommandListener(CommandSpecPlayer, "spec_prev");
 }
 
 // Sent by the jump key and the scroll wheel while spectating
 public Action CommandSpecMode(int client, const char[] command, int argc)
 {
+	if (IsFreeLookLocked(client))
+	{
+		return Plugin_Handled;
+	}
 	if (HasNobodyToSpectate(client))
 	{
 		Spectate(client);
@@ -232,7 +259,7 @@ public Action CommandSpecMode(int client, const char[] command, int argc)
 // Sent by the number keys, arrow keys and mouse buttons while spectating
 public Action CommandSpecPlayer(int client, const char[] command, int argc)
 {
-	return HasNobodyToSpectate(client) ? Plugin_Handled : Plugin_Continue;
+	return IsFreeLookLocked(client) || HasNobodyToSpectate(client) ? Plugin_Handled : Plugin_Continue;
 }
 
 public Action CommandSpec(int client, int args)
@@ -255,7 +282,7 @@ public Action CommandSpec(int client, int args)
 		// The target filter below rejects a client who is already spectating.
 		if (StrEqual(specifiedPlayer, "@me"))
 		{
-			Spectate(client);
+			gB_FreeLookLocked[client] = Spectate(client);
 			return Plugin_Handled;
 		}
 
