@@ -232,6 +232,8 @@ void RegisterCommands()
 	RegConsoleCmd("sm_speclist", CommandSpecs, "[KZ] List currently spectating players in chat.");
 	AddCommandListener(CommandSpecMode, "spec_mode");
 	AddCommandListener(CommandSpecPlayer, "spec_player");
+	AddCommandListener(CommandSpecNext, "spec_next");
+	AddCommandListener(CommandSpecNext, "spec_prev");
 }
 
 // Sent by the jump key and the scroll wheel while spectating
@@ -249,6 +251,21 @@ public Action CommandSpecMode(int client, const char[] command, int argc)
 public Action CommandSpecPlayer(int client, const char[] command, int argc)
 {
 	return HasNobodyToSpectate(client) ? Plugin_Handled : Plugin_Continue;
+}
+
+// Sent by the arrow keys and mouse buttons instead when the client's player list has nobody to pick
+public Action CommandSpecNext(int client, const char[] command, int argc)
+{
+	if (HasNobodyToSpectate(client))
+	{
+		return Plugin_Handled;
+	}
+	// The game picks the next player but stays in free look, so switch to first person for it.
+	if (IsValidClient(client) && GetObserverMode(client) == ObsMode_Roaming)
+	{
+		SetEntProp(client, Prop_Send, "m_iObserverMode", 4);
+	}
+	return Plugin_Continue;
 }
 
 public Action CommandSpec(int client, int args)
