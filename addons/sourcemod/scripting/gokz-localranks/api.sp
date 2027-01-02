@@ -101,6 +101,8 @@ void CreateNatives()
 	CreateNative("GOKZ_LR_GetRecordMissed", Native_GetRecordMissed);
 	CreateNative("GOKZ_LR_GetPBMissed", Native_GetPBMissed);
 	CreateNative("GOKZ_LR_ReopenMapTopMenu", Native_ReopenMapTopMenu);
+	CreateNative("GOKZ_LR_BroadcastTime", Native_BroadcastTime);
+	CreateNative("GOKZ_LR_BroadcastRecord", Native_BroadcastRecord);
 }
 
 public int Native_GetRecordMissed(Handle plugin, int numParams)
@@ -116,5 +118,25 @@ public int Native_GetPBMissed(Handle plugin, int numParams)
 public int Native_ReopenMapTopMenu(Handle plugin, int numParams)
 {
 	ReopenMapTopMenu(GetNativeCell(1));
+	return 0;
+}
+
+public int Native_BroadcastTime(Handle plugin, int numParams)
+{
+	char prefix[128], name[MAX_NAME_LENGTH], map[64];
+	GetNativeString(1, prefix, sizeof(prefix));
+	GetNativeString(2, name, sizeof(name));
+	GetNativeString(3, map, sizeof(map));
+	BroadcastTime(prefix, name, map, GetNativeCell(4), GetNativeCell(5), GetNativeCell(6), GetNativeCell(7), GetNativeCell(8), GetNativeCell(9), GetNativeCell(10), GetNativeCell(11));
+	return 0;
+}
+
+public int Native_BroadcastRecord(Handle plugin, int numParams)
+{
+	char prefix[128], name[MAX_NAME_LENGTH], map[64];
+	GetNativeString(1, prefix, sizeof(prefix));
+	GetNativeString(2, name, sizeof(name));
+	GetNativeString(3, map, sizeof(map));
+	BroadcastRecord(prefix, name, map, GetNativeCell(4), GetNativeCell(5), GetNativeCell(6));
 	return 0;
 } 

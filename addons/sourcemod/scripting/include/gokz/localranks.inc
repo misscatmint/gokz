@@ -151,6 +151,48 @@ native bool GOKZ_LR_GetPBMissed(int client, int timeType);
  */
 native void GOKZ_LR_ReopenMapTopMenu(int client);
 
+/**
+ * Announces a finished run to all players in chat. The runner doesn't have to be
+ * on the server.
+ *
+ * @param prefix		Chat prefix, or an empty string to use the server's own.
+ * @param name			Name of the runner.
+ * @param map			Name of the map.
+ * @param course		Course number e.g. 0=main, 1='bonus1' etc.
+ * @param mode			Movement mode of the run.
+ * @param runTime		Time of the run in seconds.
+ * @param timeType		Type of the run i.e. NUB or PRO.
+ * @param firstTime		Whether this is the runner's first time of this type.
+ * @param pbDiff		Difference between new time and PB in seconds (-'ve means beat PB).
+ * @param rank			Rank of the runner's PB of this type.
+ * @param maxRank		Number of players with times of this type.
+ */
+native void GOKZ_LR_BroadcastTime(
+	const char[] prefix,
+	const char[] name,
+	const char[] map,
+	int course,
+	int mode,
+	float runTime,
+	int timeType,
+	bool firstTime,
+	float pbDiff,
+	int rank,
+	int maxRank);
+
+/**
+ * Announces a new server record to all players in chat and with its sound. The
+ * runner doesn't have to be on the server.
+ *
+ * @param prefix		Chat prefix, or an empty string to use the server's own.
+ * @param name			Name of the runner.
+ * @param map			Name of the map.
+ * @param course		Course number e.g. 0=main, 1='bonus1' etc.
+ * @param mode			Movement mode of the run.
+ * @param recordType	Type of record.
+ */
+native void GOKZ_LR_BroadcastRecord(const char[] prefix, const char[] name, const char[] map, int course, int mode, int recordType);
+
 
 
 // =====[ DEPENDENCY ]=====
