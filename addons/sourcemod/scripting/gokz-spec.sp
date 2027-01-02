@@ -45,6 +45,11 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	{
 		SetEntPropFloat(client, Prop_Send, "m_flDuckSpeed", 0.0);
 	}
+	// Watching a crouched player in first person leaves this set, which slows the camera.
+	if (GetObserverMode(client) == ObsMode_Roaming && GetEntityFlags(client) & FL_DUCKING && GetEntPropFloat(client, Prop_Send, "m_flDuckAmount") == 0.0)
+	{
+		SetEntityFlags(client, GetEntityFlags(client) & ~FL_DUCKING);
+	}
 	return Plugin_Continue;
 }
 
