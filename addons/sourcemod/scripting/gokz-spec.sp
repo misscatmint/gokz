@@ -28,6 +28,9 @@ public Plugin myinfo =
 #define STANDING_EYE_HEIGHT 64.0
 #define SF_TRIGGER_ALLOW_CLIENTS 0x01
 #define SF_TRIGGER_ALLOW_ALL 0x40
+#define MENU_SELECT_SOUND "buttons/button14.wav" // SourceMod precaches this for its own menus
+#define ITEM_INFO_RESUME "resume"
+#define ITEM_INFO_TELEPORTS "teleports"
 #define FREE_LOOK_TELEPORTS_OPTION_NAME "GOKZ - Freecam Teleports"
 #define FREE_LOOK_TELEPORTS_OPTION_DESCRIPTION "Teleports in Freecam - 0 = Disabled, 1 = Enabled"
 
@@ -36,6 +39,8 @@ bool gB_GOKZReplays;
 bool gB_FreeLookMenuShowing[MAXPLAYERS + 1];
 bool gB_OldInFreeLook[MAXPLAYERS + 1];
 float gF_OldEyePosition[MAXPLAYERS + 1][3];
+
+#include "gokz-spec/free_look_checkpoints.sp"
 
 
 
@@ -51,6 +56,8 @@ public void OnPluginStart()
 {
 	LoadTranslations("common.phrases");
 	LoadTranslations("gokz-common.phrases");
+	LoadTranslations("gokz-core.phrases");
+	LoadTranslations("gokz-hud.phrases");
 	LoadTranslations("gokz-spec.phrases");
 	
 	RegisterCommands();
@@ -65,6 +72,14 @@ public void OnAllPluginsLoaded()
 	if (LibraryExists("gokz-core") && ((topMenu = GOKZ_GetOptionsTopMenu()) != null))
 	{
 		GOKZ_OnOptionsMenuReady(topMenu);
+	}
+
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client))
+		{
+			OnClientPutInServer(client);
+		}
 	}
 }
 
@@ -84,6 +99,7 @@ public void OnClientPutInServer(int client)
 {
 	gB_FreeLookMenuShowing[client] = false;
 	gB_OldInFreeLook[client] = false;
+	OnClientPutInServer_FreeLookCheckpoints(client);
 }
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon, int &subtype, int &cmdnum, int &tickcount, int &seed, int mouse[2])
@@ -142,14 +158,15 @@ public void GOKZ_OnOptionChanged(int client, const char[] option, any newValue)
 	if (StrEqual(option, FREE_LOOK_TELEPORTS_OPTION_NAME))
 	{
 		GOKZ_PrintToChat(client, true, "%t", newValue ? "Option - Freecam Teleports - Enable" : "Option - Freecam Teleports - Disable");
-		if (gB_FreeLookMenuShowing[client])
-		{
-			DisplayFreeLookMenu(client);
-		}
+		RefreshFreeLookMenu(client);
 	}
 	else if (StrEqual(option, gC_HUDOptionNames[HUDOption_TPMenu]) && newValue == TPMenu_Disabled)
 	{
 		CloseFreeLookMenu(client);
+	}
+	else if (StrEqual(option, gC_HUDOptionNames[HUDOption_TPMenu]) || StrEqual(option, gC_HUDOptionNames[HUDOption_DynamicMenu]))
+	{
+		RefreshFreeLookMenu(client);
 	}
 }
 
@@ -349,22 +366,54 @@ void UpdateFreeLookMenu(int client)
 	DisplayFreeLookMenu(client);
 }
 
+void RefreshFreeLookMenu(int client)
+{
+	if (gB_FreeLookMenuShowing[client])
+	{
+		DisplayFreeLookMenu(client);
+	}
+}
+
+// Follows the layout of the teleport menu, except that the simple one can also undo
 void DisplayFreeLookMenu(int client)
 {
 	Menu menu = new Menu(MenuHandler_FreeLook);
+	menu.OptionFlags = MENUFLAG_NO_SOUND;
 	menu.Pagination = MENU_NO_PAGINATION;
 	menu.ExitButton = false;
 	menu.SetTitle("%T", "Freecam Menu - Title", client);
+
+	AddFreeLookMenuItem(client, menu, "sm_checkpoint", "TP Menu - Checkpoint", _, GetFreeLookCheckpointCount(client));
+	AddFreeLookMenuItem(client, menu, "sm_gocheck", "TP Menu - Teleport", HasFreeLookCheckpoint(client, 0), GetFreeLookTeleportCount(client));
+	if (gB_GOKZHUD && GOKZ_HUD_GetOption(client, HUDOption_TPMenu) == TPMenu_Advanced)
+	{
+		AddFreeLookMenuItem(client, menu, "sm_prev", "TP Menu - Prev CP", HasFreeLookCheckpoint(client, -1));
+		AddFreeLookMenuItem(client, menu, "sm_next", "TP Menu - Next CP", HasFreeLookCheckpoint(client, 1));
+	}
+	AddFreeLookMenuItem(client, menu, "sm_undo", "TP Menu - Undo TP", CanUndoFreeLookTeleport(client));
+	AddFreeLookMenuItem(client, menu, ITEM_INFO_RESUME, "TP Menu - Resume");
 
 	char display[64];
 	FormatEx(display, sizeof(display), "%T - %T",
 		"Freecam Menu - Teleports", client,
 		GOKZ_GetOption(client, FREE_LOOK_TELEPORTS_OPTION_NAME) ? "Options Menu - Enabled" : "Options Menu - Disabled", client);
-	menu.AddItem("", display);
+	menu.AddItem(ITEM_INFO_TELEPORTS, display);
 
 	// Displaying this over an older copy of itself cancels that one, which clears the flag.
 	menu.Display(client, MENU_TIME_FOREVER);
 	gB_FreeLookMenuShowing[client] = true;
+}
+
+void AddFreeLookMenuItem(int client, Menu menu, const char[] info, const char[] phrase, bool available = true, int count = -1)
+{
+	char display[64];
+	FormatEx(display, sizeof(display), "%T", phrase, client);
+	if (count != -1)
+	{
+		Format(display, sizeof(display), "%s #%d", display, count);
+	}
+	bool alwaysEnabled = gB_GOKZHUD && GOKZ_HUD_GetOption(client, HUDOption_DynamicMenu) == DynamicMenu_Disabled;
+	menu.AddItem(info, display, available || alwaysEnabled ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 }
 
 public int MenuHandler_FreeLook(Menu menu, MenuAction action, int param1, int param2)
@@ -372,7 +421,27 @@ public int MenuHandler_FreeLook(Menu menu, MenuAction action, int param1, int pa
 	if (action == MenuAction_Select)
 	{
 		gB_FreeLookMenuShowing[param1] = false;
-		GOKZ_CycleOption(param1, FREE_LOOK_TELEPORTS_OPTION_NAME);
+		// The menu is still open until the first command after leaving free look.
+		if (GetObserverMode(param1) != ObsMode_Roaming)
+		{
+			return 0;
+		}
+
+		char info[16];
+		menu.GetItem(param2, info, sizeof(info));
+		if (StrEqual(info, ITEM_INFO_RESUME))
+		{
+			GOKZ_RespawnPlayer(param1);
+		}
+		else if (StrEqual(info, ITEM_INFO_TELEPORTS))
+		{
+			EmitSoundToClient(param1, MENU_SELECT_SOUND);
+			GOKZ_CycleOption(param1, FREE_LOOK_TELEPORTS_OPTION_NAME);
+		}
+		else
+		{
+			RunFreeLookCheckpointCommand(param1, info);
+		}
 	}
 	else if (action == MenuAction_Cancel)
 	{
@@ -422,6 +491,7 @@ void FollowTeleports(int client)
 	TR_EnumerateEntities(gF_OldEyePosition[client], eyePosition, PARTITION_TRIGGER_EDICTS, RayType_EndPoint, AddEnteredTeleport, teleports);
 	if (teleports.Length > 0)
 	{
+		SaveFreeLookUndo(client);
 		FollowTeleport(client, teleports.Get(0));
 
 		// Some teleports lead into another one that sends the player on. Only follow one more, as they can also loop.
@@ -432,6 +502,7 @@ void FollowTeleports(int client)
 		{
 			FollowTeleport(client, teleports.Get(0));
 		}
+		RefreshFreeLookMenu(client);
 	}
 	delete teleports;
 }
@@ -541,6 +612,11 @@ void RegisterCommands()
 	RegConsoleCmd("sm_specs", CommandSpecs, "[KZ] List currently spectating players in chat.");
 	RegConsoleCmd("sm_speclist", CommandSpecs, "[KZ] List currently spectating players in chat.");
 	RegConsoleCmd("sm_spectp", CommandSpecTP, "[KZ] Toggle whether teleports work in freecam.");
+	AddCommandListener(CommandFreeLookCheckpoint, "sm_checkpoint");
+	AddCommandListener(CommandFreeLookCheckpoint, "sm_gocheck");
+	AddCommandListener(CommandFreeLookCheckpoint, "sm_prev");
+	AddCommandListener(CommandFreeLookCheckpoint, "sm_next");
+	AddCommandListener(CommandFreeLookCheckpoint, "sm_undo");
 	AddCommandListener(CommandSpecMode, "spec_mode");
 	AddCommandListener(CommandSpecPlayer, "spec_player");
 	AddCommandListener(CommandSpecNext, "spec_next");
