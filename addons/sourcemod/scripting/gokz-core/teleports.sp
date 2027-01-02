@@ -144,7 +144,7 @@ bool CanMakeCheckpoint(int client, bool showError = false)
 		}
 		return false;
 	}
-	if (!Movement_GetOnGround(client) && Movement_GetMovetype(client) != MOVETYPE_LADDER)
+	if (!Movement_GetOnGround(client) && Movement_GetMovetype(client) != MOVETYPE_LADDER && !Movement_GetNoclipping(client))
 	{
 		if (showError)
 		{
