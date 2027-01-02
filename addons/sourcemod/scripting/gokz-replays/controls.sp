@@ -11,14 +11,28 @@
 #define ITEM_INFO_REWIND "rewind"
 #define ITEM_INFO_FREECAM "freecam"
 #define ITEM_INFO_BACK_TO_BOT "backtobot"
+#define ITEM_INFO_SPEED "speed"
+#define ITEM_INFO_SKIP_TIME "skiptime"
+
+static const int skipTimes[] = { 10, 30, 60, 120, 300 };
+static const char skipTimeNames[][] = { "10s", "30s", "1m", "2m", "5m" };
+
+// SourceMod's default menu select sound, which this menu turns off for its other items.
+#define OPTION_CHANGE_SOUND "buttons/button14.wav"
 
 static int controllingUserId[RP_MAX_BOTS];
 static int botTeleports[RP_MAX_BOTS];
 static bool menuDrawnInFreecam[MAXPLAYERS + 1];
+static int skipTimeIndex[MAXPLAYERS + 1];
 
 
 
 // =====[ EVENTS ]=====
+
+void OnClientPutInServer_ReplayControls(int client)
+{
+	skipTimeIndex[client] = 0;
+}
 
 void OnPlayerRunCmdPost_ReplayControls(int client, int cmdnum)
 {
@@ -158,10 +172,10 @@ void ShowReplayControlMenu(int client, int bot)
 		menu.AddItem(ITEM_INFO_PAUSE, text);
 	}
 	
-	FormatEx(text, sizeof(text), "%T", "Replay Controls - Skip", client);
+	FormatEx(text, sizeof(text), "%T", "Replay Controls - Skip", client, skipTimeNames[skipTimeIndex[client]]);
 	menu.AddItem(ITEM_INFO_SKIP, text);
 	
-	FormatEx(text, sizeof(text), "%T\n ", "Replay Controls - Rewind", client);
+	FormatEx(text, sizeof(text), "%T\n ", "Replay Controls - Rewind", client, skipTimeNames[skipTimeIndex[client]]);
 	menu.AddItem(ITEM_INFO_REWIND, text);
 	
 	// Leaving freecam with the spectator mode key doesn't necessarily land on the
@@ -178,6 +192,17 @@ void ShowReplayControlMenu(int client, int bot)
 		menu.AddItem(ITEM_INFO_FREECAM, text);
 	}
 	
+	if (PlaybackSpeedSupported(bot))
+	{
+		char speed[8];
+		GetPlaybackSpeedName(bot, speed, sizeof(speed));
+		FormatEx(text, sizeof(text), "%T", "Replay Controls - Speed", client, speed);
+		menu.AddItem(ITEM_INFO_SPEED, text);
+	}
+
+	FormatEx(text, sizeof(text), "%T", "Replay Controls - Skip Time", client, skipTimeNames[skipTimeIndex[client]]);
+	menu.AddItem(ITEM_INFO_SKIP_TIME, text);
+
 	menu.Display(client, MENU_TIME_FOREVER);
 
 	if (gB_GOKZHUD)
@@ -248,11 +273,11 @@ int MenuHandler_ReplayControls(Menu menu, MenuAction action, int param1, int par
 			}
 			else if (StrEqual(info, ITEM_INFO_SKIP, false))
 			{
-				PlaybackSkipForward(bot);
+				PlaybackSkipForward(bot, skipTimes[skipTimeIndex[param1]]);
 			}
 			else if (StrEqual(info, ITEM_INFO_REWIND, false))
 			{
-				PlaybackSkipBack(bot);
+				PlaybackSkipBack(bot, skipTimes[skipTimeIndex[param1]]);
 			}
 			else if (StrEqual(info, ITEM_INFO_FREECAM, false))
 			{
@@ -261,6 +286,16 @@ int MenuHandler_ReplayControls(Menu menu, MenuAction action, int param1, int par
 			else if (StrEqual(info, ITEM_INFO_BACK_TO_BOT, false))
 			{
 				SpectateBot(param1, bot);
+			}
+			else if (StrEqual(info, ITEM_INFO_SPEED, false))
+			{
+				PlaybackCycleSpeed(bot);
+				EmitSoundToClient(param1, OPTION_CHANGE_SOUND);
+			}
+			else if (StrEqual(info, ITEM_INFO_SKIP_TIME, false))
+			{
+				skipTimeIndex[param1] = (skipTimeIndex[param1] + 1) % sizeof(skipTimes);
+				EmitSoundToClient(param1, OPTION_CHANGE_SOUND);
 			}
 			GOKZ_HUD_SetMenuShowing(param1, false);
 		}

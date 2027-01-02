@@ -145,7 +145,6 @@ enum struct ReplayTickData
 #define RP_MIN_CHEATER_REPLAY_LENGTH 30 // 30 seconds
 #define RP_MAX_CHEATER_REPLAY_LENGTH 120 // 2 minutes
 #define RP_MAX_BHOP_GROUND_TICKS 5
-#define RP_SKIP_TIME 10 // 10 seconds
 #define RP_MAX_DURATION 6451200 // 14 hours on 128 tick
 #define RP_JUMP_STEP_SOUND_THRESHOLD 140.0
 #define RP_PLAYER_ACCELSPEED 450.0
