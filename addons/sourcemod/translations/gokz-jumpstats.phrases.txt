@@ -174,7 +174,7 @@
 	}
 	"Broadcast Jumpstat Chat Report"
 	{
-		"#format"	"{1:s},{2:N},{3:.2f},{4:s}"
+		"#format"	"{1:s},{2:s},{3:.2f},{4:s}"
 		"en"		"{1}{2} jumped {3} units with a {4}"
 		"chi"		"{1}{2} 跳出了 {3} 距离 [{4}]"
 		"ru"		"{1}{2} прыгнул {3} юнитов с {4}"
