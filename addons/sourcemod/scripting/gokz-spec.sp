@@ -42,6 +42,7 @@ bool gB_FreeLookMenuShowing[MAXPLAYERS + 1];
 bool gB_OldInFreeLook[MAXPLAYERS + 1];
 float gF_OldEyePosition[MAXPLAYERS + 1][3];
 
+#include "gokz-spec/climb_teleports.sp"
 #include "gokz-spec/free_look_checkpoints.sp"
 #include "gokz-spec/free_look_courses.sp"
 #include "gokz-spec/free_look_spawn.sp"
@@ -54,6 +55,7 @@ float gF_OldEyePosition[MAXPLAYERS + 1][3];
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
 {
 	RegPluginLibrary("gokz-spec");
+	AskPluginLoad2_ClimbTeleports();
 	return APLRes_Success;
 }
 
@@ -66,7 +68,13 @@ public void OnPluginStart()
 	LoadTranslations("gokz-spec.phrases");
 	
 	RegisterCommands();
+	OnPluginStart_ClimbTeleports();
 	OnPluginStart_FreeLookSpeed();
+}
+
+public void OnMapStart()
+{
+	OnMapStart_ClimbTeleports();
 }
 
 public void OnAllPluginsLoaded()
@@ -578,10 +586,12 @@ public bool AddOccupiedTeleport(int entity, ArrayList teleports)
 
 bool CanFollowTeleport(int entity)
 {
-	char classname[32];
+	char classname[32], destination[64];
 	GetEntityClassname(entity, classname, sizeof(classname));
+	bool isTeleport = StrEqual(classname, "trigger_teleport")
+		|| StrEqual(classname, "trigger_multiple") && GetClimbTeleportDestination(entity, destination, sizeof(destination));
 	// Filtered teleports are mostly for players who touched something else first, such as a bhop block.
-	return StrEqual(classname, "trigger_teleport")
+	return isTeleport
 		&& GetEntProp(entity, Prop_Data, "m_spawnflags") & (SF_TRIGGER_ALLOW_CLIENTS | SF_TRIGGER_ALLOW_ALL)
 		&& GetEntPropEnt(entity, Prop_Data, "m_hFilter") == -1;
 }
@@ -589,7 +599,11 @@ bool CanFollowTeleport(int entity)
 void FollowTeleport(int client, int teleport)
 {
 	char name[64];
-	GetEntPropString(teleport, Prop_Data, "m_target", name, sizeof(name));
+	bool isClimbTeleport = GetClimbTeleportDestination(teleport, name, sizeof(name));
+	if (!isClimbTeleport)
+	{
+		GetEntPropString(teleport, Prop_Data, "m_target", name, sizeof(name));
+	}
 	int destination = FindEntityByTargetname(name);
 	if (destination == -1)
 	{
@@ -599,8 +613,12 @@ void FollowTeleport(int client, int teleport)
 	GetEntityAbsOrigin(destination, origin);
 
 	// With a landmark, the teleport keeps the offset from it and the view angles.
-	GetEntPropString(teleport, Prop_Data, "m_iLandmark", name, sizeof(name));
-	int landmark = FindEntityByTargetname(name);
+	int landmark = -1;
+	if (!isClimbTeleport)
+	{
+		GetEntPropString(teleport, Prop_Data, "m_iLandmark", name, sizeof(name));
+		landmark = FindEntityByTargetname(name);
+	}
 	if (landmark != -1)
 	{
 		float clientOrigin[3], landmarkOrigin[3];
