@@ -19,6 +19,17 @@ void PlayJumpstatSound(int client, int tier)
 	GOKZ_EmitSoundToClient(client, sounds[tier], _, "Jumpstats");
 }
 
+void BroadcastJumpstat(const char[] prefix, const char[] name, int jumpType, float distance, int tier)
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsValidClient(client))
+		{
+			DoBroadcastReport(client, prefix, name, jumpType, distance, tier);
+		}
+	}
+}
+
 
 
 // =====[ EVENTS ]=====
@@ -33,7 +44,6 @@ void OnMapStart_JumpReporting()
 
 void OnLanding_JumpReporting(Jump jump)
 {
-	int minTier;
 	int tier = GetDistanceTier(jump.type, GOKZ_GetCoreOption(jump.jumper, Option_Mode), jump.distance, jump.offset);
 	if (tier == DistanceTier_None)
 	{
@@ -43,6 +53,9 @@ void OnLanding_JumpReporting(Jump jump)
 	// Report the jumpstat to the client and their spectators
 	DoJumpstatsReport(jump.jumper, jump, tier);
 	
+	char name[MAX_NAME_LENGTH];
+	GetClientName(jump.jumper, name, sizeof(name));
+
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (IsValidClient(client) && client != jump.jumper)
@@ -51,24 +64,9 @@ void OnLanding_JumpReporting(Jump jump)
 			{
 				DoJumpstatsReport(client, jump, tier);
 			}
-			else 
+			else if (DoBroadcastReport(client, "", name, jump.originalType, jump.distance, tier))
 			{
-				minTier = GOKZ_JS_GetOption(client, JSOption_MinChatBroadcastTier);
-				if (minTier != 0 && tier >= minTier)
-				{
-					GOKZ_PrintToChat(client, true, "%t", "Broadcast Jumpstat Chat Report",
-						gC_DistanceTierChatColours[tier],
-						jump.jumper,
-						jump.distance,
-						gC_JumpTypes[jump.originalType]);
-					DoConsoleReport(client, false, jump, tier, "Console Jump Header");
-				}
-				
-				minTier = GOKZ_JS_GetOption(client, JSOption_MinSoundBroadcastTier);
-				if (minTier != 0 && tier >= minTier)
-				{
-					PlayJumpstatSound(client, tier);
-				}
+				DoConsoleReport(client, false, jump, tier, "Console Jump Header");
 			}
 		}
 	}
@@ -135,6 +133,29 @@ static void DoJumpstatsReport(int client, Jump jump, int tier)
 	DoChatReport(client, false, jump, tier);
 	DoConsoleReport(client, false, jump, tier, "Console Jump Header");
 	PlayJumpstatSound(client, tier);
+}
+
+// Returns whether the jumpstat was printed to the client's chat
+static bool DoBroadcastReport(int client, const char[] prefix, const char[] name, int jumpType, float distance, int tier)
+{
+	int minSoundTier = GOKZ_JS_GetOption(client, JSOption_MinSoundBroadcastTier);
+	if (minSoundTier != 0 && tier >= minSoundTier)
+	{
+		PlayJumpstatSound(client, tier);
+	}
+
+	int minChatTier = GOKZ_JS_GetOption(client, JSOption_MinChatBroadcastTier);
+	if (minChatTier == 0 || tier < minChatTier)
+	{
+		return false;
+	}
+
+	GOKZ_PrintToChat(client, prefix[0] == '\0', "%s%t", prefix, "Broadcast Jumpstat Chat Report",
+		gC_DistanceTierChatColours[tier],
+		name,
+		distance,
+		gC_JumpTypes[jumpType]);
+	return true;
 }
 
 static void DoFailstatReport(int client, Jump jump, int tier)
