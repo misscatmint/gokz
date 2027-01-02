@@ -34,6 +34,7 @@ enum
 {
 	ShowPlayers_Disabled = 0,
 	ShowPlayers_Enabled,
+	ShowPlayers_NearbyHidden,
 	SHOWPLAYERS_COUNT
 };
 
@@ -71,7 +72,7 @@ stock char gC_QTOptionNames[QTOPTION_COUNT][] =
 
 stock char gC_QTOptionDescriptions[QTOPTION_COUNT][] =
 {
-	"Visibility of Other Players - 0 = Disabled, 1 = Enabled",
+	"Visibility of Other Players - 0 = Disabled, 1 = Enabled, 2 = Nearby Hidden",
 	"Play Soundscapes - 0 = Disabled, 1 = Enabled",
 	"Play Fall Damage Sound - 0 to 20 = 0% to 200%",
 	"Play Ambient Sounds - 0 to 20 = 0% to 200%",
