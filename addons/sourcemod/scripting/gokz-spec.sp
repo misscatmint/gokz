@@ -31,6 +31,7 @@ public Plugin myinfo =
 #define MENU_SELECT_SOUND "buttons/button14.wav" // SourceMod precaches this for its own menus
 #define ITEM_INFO_RESUME "resume"
 #define ITEM_INFO_TELEPORTS "teleports"
+#define ITEM_INFO_SPEED "speed"
 #define FREE_LOOK_TELEPORTS_OPTION_NAME "GOKZ - Freecam Teleports"
 #define FREE_LOOK_TELEPORTS_OPTION_DESCRIPTION "Teleports in Freecam - 0 = Disabled, 1 = Enabled"
 
@@ -42,6 +43,7 @@ float gF_OldEyePosition[MAXPLAYERS + 1][3];
 
 #include "gokz-spec/free_look_checkpoints.sp"
 #include "gokz-spec/free_look_courses.sp"
+#include "gokz-spec/free_look_speed.sp"
 
 
 
@@ -62,6 +64,7 @@ public void OnPluginStart()
 	LoadTranslations("gokz-spec.phrases");
 	
 	RegisterCommands();
+	OnPluginStart_FreeLookSpeed();
 }
 
 public void OnAllPluginsLoaded()
@@ -116,11 +119,13 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	{
 		SetEntityFlags(client, GetEntityFlags(client) & ~FL_DUCKING);
 	}
+	OnPlayerRunCmd_FreeLookSpeed(client);
 	return Plugin_Continue;
 }
 
 public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float vel[3], const float angles[3], int weapon, int subtype, int cmdnum, int tickcount, int seed, const int mouse[2])
 {
+	OnPlayerRunCmdPost_FreeLookSpeed();
 	if (IsFakeClient(client))
 	{
 		return;
@@ -136,7 +141,11 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 		return;
 	}
 
-	if (gB_OldInFreeLook[client] && GOKZ_GetOption(client, FREE_LOOK_TELEPORTS_OPTION_NAME))
+	if (!gB_OldInFreeLook[client])
+	{
+		ReplicateFreeLookSpeed(client);
+	}
+	else if (GOKZ_GetOption(client, FREE_LOOK_TELEPORTS_OPTION_NAME))
 	{
 		FollowTeleports(client);
 	}
@@ -152,6 +161,7 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 public void GOKZ_OnOptionsMenuReady(TopMenu topMenu)
 {
 	GOKZ_RegisterOption(FREE_LOOK_TELEPORTS_OPTION_NAME, FREE_LOOK_TELEPORTS_OPTION_DESCRIPTION, OptionType_Int, 0, 0, 1);
+	RegisterFreeLookSpeedOption();
 }
 
 public void GOKZ_OnOptionChanged(int client, const char[] option, any newValue)
@@ -159,6 +169,18 @@ public void GOKZ_OnOptionChanged(int client, const char[] option, any newValue)
 	if (StrEqual(option, FREE_LOOK_TELEPORTS_OPTION_NAME))
 	{
 		GOKZ_PrintToChat(client, true, "%t", newValue ? "Option - Freecam Teleports - Enable" : "Option - Freecam Teleports - Disable");
+		RefreshFreeLookMenu(client);
+	}
+	else if (StrEqual(option, FREE_LOOK_SPEED_OPTION_NAME))
+	{
+		char speed[8];
+		GetFreeLookSpeedName(client, speed, sizeof(speed));
+		GOKZ_PrintToChat(client, true, "%t", "Option - Freecam Speed", speed);
+		// Everyone else gets it when they enter free look.
+		if (gB_OldInFreeLook[client])
+		{
+			ReplicateFreeLookSpeed(client);
+		}
 		RefreshFreeLookMenu(client);
 	}
 	else if (StrEqual(option, gC_HUDOptionNames[HUDOption_TPMenu]) && newValue == TPMenu_Disabled)
@@ -394,7 +416,11 @@ void DisplayFreeLookMenu(int client)
 	AddFreeLookMenuItem(client, menu, "sm_undo", "TP Menu - Undo TP", CanUndoFreeLookTeleport(client));
 	AddFreeLookMenuItem(client, menu, ITEM_INFO_RESUME, "TP Menu - Resume");
 
-	char display[64];
+	char display[64], speed[8];
+	GetFreeLookSpeedName(client, speed, sizeof(speed));
+	FormatEx(display, sizeof(display), "%T - %s", "Freecam Menu - Speed", client, speed);
+	menu.AddItem(ITEM_INFO_SPEED, display);
+
 	FormatEx(display, sizeof(display), "%T - %T",
 		"Freecam Menu - Teleports", client,
 		GOKZ_GetOption(client, FREE_LOOK_TELEPORTS_OPTION_NAME) ? "Options Menu - Enabled" : "Options Menu - Disabled", client);
@@ -438,6 +464,11 @@ public int MenuHandler_FreeLook(Menu menu, MenuAction action, int param1, int pa
 		{
 			EmitSoundToClient(param1, MENU_SELECT_SOUND);
 			GOKZ_CycleOption(param1, FREE_LOOK_TELEPORTS_OPTION_NAME);
+		}
+		else if (StrEqual(info, ITEM_INFO_SPEED))
+		{
+			EmitSoundToClient(param1, MENU_SELECT_SOUND);
+			GOKZ_CycleOption(param1, FREE_LOOK_SPEED_OPTION_NAME);
 		}
 		else
 		{
@@ -613,6 +644,7 @@ void RegisterCommands()
 	RegConsoleCmd("sm_specs", CommandSpecs, "[KZ] List currently spectating players in chat.");
 	RegConsoleCmd("sm_speclist", CommandSpecs, "[KZ] List currently spectating players in chat.");
 	RegConsoleCmd("sm_spectp", CommandSpecTP, "[KZ] Toggle whether teleports work in freecam.");
+	RegConsoleCmd("sm_specspeed", CommandSpecSpeed, "[KZ] Change how fast you fly in freecam.");
 	AddCommandListener(CommandFreeLookCheckpoint, "sm_checkpoint");
 	AddCommandListener(CommandFreeLookCheckpoint, "sm_gocheck");
 	AddCommandListener(CommandFreeLookCheckpoint, "sm_prev");
@@ -719,6 +751,12 @@ public Action CommandSpec(int client, int args)
 public Action CommandSpecTP(int client, int args)
 {
 	GOKZ_CycleOption(client, FREE_LOOK_TELEPORTS_OPTION_NAME);
+	return Plugin_Handled;
+}
+
+public Action CommandSpecSpeed(int client, int args)
+{
+	GOKZ_CycleOption(client, FREE_LOOK_SPEED_OPTION_NAME);
 	return Plugin_Handled;
 }
 

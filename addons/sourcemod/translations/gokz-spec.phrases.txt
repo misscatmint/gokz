@@ -45,6 +45,11 @@
 	{
 		"en"		"{grey}Teleports no longer work in freecam."
 	}
+	"Option - Freecam Speed"
+	{
+		"#format"	"{1:s}"
+		"en"		"{grey}Your freecam speed is now {default}{1}{grey}."
+	}
 
 
 	// =====[ SPEC MENU ]=====
@@ -64,5 +69,9 @@
 	"Freecam Menu - Teleports"
 	{
 		"en"		"Teleports"
+	}
+	"Freecam Menu - Speed"
+	{
+		"en"		"Speed"
 	}
 }
