@@ -109,6 +109,24 @@ bool CanSpectate(int client)
 	return !IsPlayerAlive(client) || GOKZ_GetPaused(client) || GOKZ_GetCanPause(client);
 }
 
+// Returns whether the client is a spectator with no living players to watch.
+// Leaving free look would then put them in a fixed camera they can't get out of.
+bool HasNobodyToSpectate(int client)
+{
+	if (!IsValidClient(client) || GetClientTeam(client) != CS_TEAM_SPECTATOR)
+	{
+		return false;
+	}
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (IsClientInGame(i) && IsPlayerAlive(i))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
 public int MenuHandler_Spec(Menu menu, MenuAction action, int param1, int param2)
 {
 	if (action == MenuAction_Select)
@@ -196,6 +214,25 @@ void RegisterCommands()
 	RegConsoleCmd("sm_spec", CommandSpec, "[KZ] Spectate another player. Usage: !spec <player>");
 	RegConsoleCmd("sm_specs", CommandSpecs, "[KZ] List currently spectating players in chat.");
 	RegConsoleCmd("sm_speclist", CommandSpecs, "[KZ] List currently spectating players in chat.");
+	AddCommandListener(CommandSpecMode, "spec_mode");
+	AddCommandListener(CommandSpecPlayer, "spec_player");
+}
+
+// Sent by the jump key and the scroll wheel while spectating
+public Action CommandSpecMode(int client, const char[] command, int argc)
+{
+	if (HasNobodyToSpectate(client))
+	{
+		Spectate(client);
+		return Plugin_Handled;
+	}
+	return Plugin_Continue;
+}
+
+// Sent by the number keys, arrow keys and mouse buttons while spectating
+public Action CommandSpecPlayer(int client, const char[] command, int argc)
+{
+	return HasNobodyToSpectate(client) ? Plugin_Handled : Plugin_Continue;
 }
 
 public Action CommandSpec(int client, int args)
